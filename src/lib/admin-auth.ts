@@ -3,7 +3,11 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createServerSupabaseClient, isSupabaseServerConfigured } from './supabase/server';
 
 export function getAdminBasePath(): string {
-  const secret = process.env.ADMIN_PATH?.trim().replace(/^\/+|\/+$/g, '');
+  const cfCtx = (
+    globalThis as Record<symbol, { env?: Record<string, unknown> } | undefined>
+  )[Symbol.for('__cloudflare-context__')];
+  const fromCf = typeof cfCtx?.env?.ADMIN_PATH === 'string' ? cfCtx.env.ADMIN_PATH : undefined;
+  const secret = (fromCf || process.env.ADMIN_PATH)?.trim().replace(/^\/+|\/+$/g, '');
   return secret ? `/${secret}` : '/admin';
 }
 

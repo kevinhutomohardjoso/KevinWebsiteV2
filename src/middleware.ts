@@ -1,7 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+function getSecretAdminPath(): string | undefined {
+  const cfCtx = (
+    globalThis as Record<symbol, { env?: Record<string, unknown> } | undefined>
+  )[Symbol.for('__cloudflare-context__')];
+  const fromCf = typeof cfCtx?.env?.ADMIN_PATH === 'string' ? cfCtx.env.ADMIN_PATH : undefined;
+  const raw = fromCf || process.env.ADMIN_PATH;
+  return raw?.trim().replace(/^\/+|\/+$/g, '') || undefined;
+}
+
 export function middleware(req: NextRequest) {
-  const secret = process.env.ADMIN_PATH?.trim().replace(/^\/+|\/+$/g, '');
+  const secret = getSecretAdminPath();
   const { pathname } = req.nextUrl;
 
   // Direct /admin access must always return 404
