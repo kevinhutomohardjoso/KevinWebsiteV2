@@ -1,5 +1,5 @@
 import { DEFAULT_PORTFOLIO_DATA } from './default-data';
-import { createServerSupabaseClient } from './supabase/server';
+import { createPublicSupabaseClient } from './supabase/server';
 import type {
   AboutRow,
   CertificationRow,
@@ -25,7 +25,7 @@ function parseCompetencies(raw: string | null | undefined, fallback: CompetencyG
 }
 
 export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
-  const supabase = await createServerSupabaseClient();
+  const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return DEFAULT_PORTFOLIO_DATA;
   }

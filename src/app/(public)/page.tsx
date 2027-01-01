@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getPublicPortfolioData } from '@/lib/portfolio-data';
 import { HomeClient } from '@/components/sections/HomeClient';
@@ -25,7 +26,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function HomePage() {
+async function HomeContent() {
   const data = await getPublicPortfolioData();
   return <HomeClient data={data} />;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <HomeContent />
+    </Suspense>
+  );
 }

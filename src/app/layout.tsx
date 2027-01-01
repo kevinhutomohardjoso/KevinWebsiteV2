@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Instrument_Sans, Jost, Source_Code_Pro } from "next/font/google";
@@ -47,7 +48,9 @@ export default function RootLayout({
       </head>
       <body className="bg-background text-on-background font-body selection:bg-primary selection:text-on-primary">
         <ThemeLangProvider>
-          <TrafficTracker />
+          <Suspense fallback={null}>
+            <TrafficTracker />
+          </Suspense>
           {children}
         </ThemeLangProvider>
         {process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN ? (
