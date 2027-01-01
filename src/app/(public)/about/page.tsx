@@ -1,0 +1,27 @@
+import type { Metadata } from 'next';
+import { getPublicPortfolioData } from '@/lib/portfolio-data';
+import { AboutClient } from '@/components/sections/AboutClient';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const data = await getPublicPortfolioData();
+  const title = `Tentang Saya — ${data.hero.name}`;
+  const description =
+    data.settings.seo_description?.value_id ||
+    'Profil, pengalaman, dan perangkat lunak Kevin Hutomo Hardjoso.';
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'profile',
+      images: ['/assets/kevin-cutiut.png'],
+    },
+  };
+}
+
+export default async function AboutPage() {
+  const data = await getPublicPortfolioData();
+  return <AboutClient data={data} />;
+}

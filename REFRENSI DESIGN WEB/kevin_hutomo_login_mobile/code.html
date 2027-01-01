@@ -1,0 +1,435 @@
+<!DOCTYPE html><html lang="id" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Mobile — Kevin Hutomo Hardjoso</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFFFFF',
+        'on-primary': '#141313',
+        'primary-container': '#2B2A2A',
+        'on-primary-container': '#E5E2E1',
+        'secondary': '#C9C6C7',
+        'on-secondary': '#1C1B1C',
+        'secondary-container': '#201F20',
+        'on-secondary-container': '#E5E2E1',
+        'background': '#0E0E0E',
+        'on-background': '#E5E2E1',
+        'surface': '#141313',
+        'on-surface': '#E5E2E1',
+        'surface-container-lowest': '#0E0E0E',
+        'surface-container-low': '#1C1B1C',
+        'surface-container': '#201F20',
+        'surface-container-high': '#2B2A2A',
+        'surface-container-highest': '#353435',
+        'on-surface-variant': '#ADAAAA',
+        'outline': '#77767B',
+        'outline-variant': '#313030',
+        'status-open': '#10B981',
+        'on-status-open': '#052E16',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Jost"', 'sans-serif'],
+        'headline': ['"Jost"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['96px', { lineHeight: '96px', letterSpacing: '-2.5px', fontWeight: '800' }],
+        'display-xl-mobile': ['44px', { lineHeight: '48px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.75px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .bg-grid-pattern {
+      background-image: linear-gradient(to right, rgba(49, 48, 48, 0.35) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(49, 48, 48, 0.35) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) {
+      animation-duration: 0.45s;
+      mix-blend-mode: normal;
+    }
+    html.theme-transitioning::view-transition-old(root),
+    html.theme-transitioning::view-transition-new(root) { animation: none; }
+    @keyframes pageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    body { animation: pageFadeIn 0.45s ease-out; cursor: default; }
+    a, button, summary, [role="button"] { cursor: pointer; }
+
+    /* Light Mode Overrides */
+    html.theme-light body { background-color: #f4f4f3; color: #141313; }
+    html.theme-light .bg-background { background-color: #f4f4f3 !important; }
+    html.theme-light .bg-surface { background-color: #ffffff !important; }
+    html.theme-light .bg-surface-container-low { background-color: #f7f6f5 !important; }
+    html.theme-light .bg-surface-container { background-color: #f0efed !important; }
+    html.theme-light .bg-surface-container-high { background-color: #e5e4e2 !important; }
+    html.theme-light .text-primary,
+    html.theme-light .text-on-background,
+    html.theme-light .text-on-surface { color: #141313 !important; }
+    html.theme-light .text-on-surface-variant { color: #4a4848 !important; }
+    html.theme-light .border-outline-variant,
+    html.theme-light .border-outline-variant\/60,
+    html.theme-light .border-outline-variant\/80 { border-color: #d6d3d1 !important; }
+    html.theme-light .bg-primary { background-color: #141313 !important; color: #ffffff !important; }
+    html.theme-light .text-on-primary { color: #ffffff !important; }
+    html.theme-light img[src*="kevin-logo"],
+    html.theme-light .kevin-brand-logo { filter: invert(1) !important; }
+    html.theme-light .bg-grid-pattern {
+      background-image: linear-gradient(to right, rgba(20, 19, 19, 0.06) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(20, 19, 19, 0.06) 1px, transparent 1px);
+    }
+
+    /* Expandable Login Card (Tap / Focus / Hover) */
+    .login-card {
+      transition: transform 0.65s cubic-bezier(0.75, -0.4, 0.27, 1.55),
+                  border-color 0.25s ease,
+                  background-color 0.25s ease,
+                  box-shadow 0.45s ease;
+    }
+    .login-card:hover:not(.force-collapsed),
+    .login-card.is-expanded {
+      border-color: #77767B;
+      box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.75);
+    }
+    html.theme-light .login-card:hover:not(.force-collapsed),
+    html.theme-light .login-card.is-expanded {
+      border-color: #141313;
+      box-shadow: 0 20px 40px -16px rgba(20, 19, 19, 0.16);
+    }
+
+    .login-form-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.65s cubic-bezier(0.75, -0.4, 0.27, 1.55),
+                  opacity 0.35s ease;
+    }
+    .login-card:hover:not(.force-collapsed) .login-form-collapse,
+    .login-card.is-expanded .login-form-collapse {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .login-form-inner {
+      overflow: hidden;
+    }
+
+    .login-logo-anim {
+      animation: logoFloat 4s ease-in-out infinite;
+      transition: transform 0.6s cubic-bezier(0.75, -0.4, 0.27, 1.55), filter 0.35s ease;
+    }
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.04); }
+    }
+    .login-card:hover:not(.force-collapsed) .login-logo-anim,
+    .login-card.is-expanded .login-logo-anim {
+      animation: none;
+      transform: scale(1.1) rotate(-4deg);
+    }
+
+    .btn-metallic {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(115deg, #ffffff 0%, #c8ccd4 45%, #f4f5f7 55%, #b9bec8 100%);
+      color: #141313;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    html.theme-light .btn-metallic {
+      background: #141313 !important;
+      color: #ffffff !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body { animation: none !important; }
+      .login-card, .login-form-collapse, .login-logo-anim { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] relative flex flex-col bg-grid-pattern" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Minimal Floating Mobile Auth Header -->
+    <header class="fixed top-0 left-0 right-0 z-20 px-gutter-md py-gutter-md pointer-events-none">
+      <div class="w-full flex items-center justify-end">
+        <button id="theme-toggle" type="button" aria-label="Ganti tema terang/gelap" class="pointer-events-auto inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:border-outline transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span id="theme-icon" class="material-symbols-outlined text-lg" aria-hidden="true">light_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Centered Expandable Auth Card -->
+    <main class="flex-1 flex items-center justify-center px-gutter-md py-gutter-md">
+      <section aria-labelledby="login-heading" class="w-full max-w-[320px] mx-auto">
+        <div id="login-card" tabindex="0" role="region" aria-label="Form Login Kevin Hutomo Hardjoso" class="login-card w-full rounded-xl bg-surface border border-outline-variant p-gutter-md cursor-pointer">
+          <!-- Always-visible Welcome Header -->
+          <div class="flex flex-col items-center text-center gap-gutter-xs py-gutter-xs">
+            <img src="data:image/png;base64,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" alt="Logo Kevin Hutomo Hardjoso" class="kevin-brand-logo login-logo-anim w-8 h-8 object-contain mb-gutter-xs">
+            <p class="font-label text-label-lg text-on-surface-variant tracking-wide uppercase">
+              <span data-design-text-token="label-lg">WELLCOME BACK,</span>
+            </p>
+            <h1 id="login-heading" class="font-headline text-headline-md text-primary tracking-tight uppercase whitespace-nowrap">
+              <span data-design-text-token="headline-md">KEVIN H. HARDJOSO</span>
+            </h1>
+          </div>
+
+          <!-- Expandable Form Body -->
+          <div class="login-form-collapse">
+            <div class="login-form-inner px-gutter-xs -mx-gutter-xs">
+              <form id="login-form" class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline-variant/60 mt-gutter-sm" novalidate>
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="login-identify" class="font-mono text-mono-sm text-on-surface-variant uppercase tracking-widest">
+                    <span data-design-text-token="mono-sm">IDENTIFY</span>
+                  </label>
+                  <input id="login-identify" name="identify" type="text" autocomplete="username" placeholder="Email or Username" required class="w-full px-gutter-md py-3 rounded-md bg-surface-container-low border border-outline-variant text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-0 focus:border-primary focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+                </div>
+
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="login-security" class="font-mono text-mono-sm text-on-surface-variant uppercase tracking-widest">
+                    <span data-design-text-token="mono-sm">SECURITY</span>
+                  </label>
+                  <div class="relative flex items-center">
+                    <input id="login-security" name="security" type="password" autocomplete="current-password" placeholder="Password" required class="w-full px-gutter-md py-3 pr-11 rounded-md bg-surface-container-low border border-outline-variant text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-0 focus:border-primary focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+                    <button id="toggle-password" type="button" aria-label="Tampilkan kata sandi" class="absolute right-3 inline-flex items-center justify-center w-7 h-7 rounded-sm text-on-surface-variant hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                      <span id="password-eye-icon" class="material-symbols-outlined text-lg" aria-hidden="true">visibility</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button id="submit-login" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="btn-metallic w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-full bg-primary text-on-primary font-label text-label-lg mt-gutter-xs active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <span data-design-text-token="label-lg">Unlock Session</span>
+                </button>
+
+                <div class="flex flex-col items-center gap-gutter-xs pt-gutter-xs">
+                  <button id="lost-credentials-btn" type="button" class="font-body text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-sm">
+                    <span data-design-text-token="label-md">Lost credentials?</span>
+                  </button>
+                  <p id="login-feedback" hidden class="font-mono text-mono-sm text-center text-status-open pt-gutter-xs">
+                    <span data-design-text-token="mono-sm" id="login-feedback-text"></span>
+                  </p>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const loginCard = document.getElementById('login-card');
+      const loginForm = document.getElementById('login-form');
+      const identifyInput = document.getElementById('login-identify');
+      const securityInput = document.getElementById('login-security');
+      const togglePasswordBtn = document.getElementById('toggle-password');
+      const passwordEyeIcon = document.getElementById('password-eye-icon');
+      const lostBtn = document.getElementById('lost-credentials-btn');
+      const feedback = document.getElementById('login-feedback');
+      const feedbackText = document.getElementById('login-feedback-text');
+
+      function applyTheme(mode) {
+        const isLight = mode === 'light';
+        root.classList.toggle('theme-light', isLight);
+        if (themeIcon) themeIcon.textContent = isLight ? 'dark_mode' : 'light_mode';
+      }
+
+      try {
+        const savedTheme = localStorage.getItem('kh_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') applyTheme(savedTheme);
+      } catch (e) {}
+
+      if (themeToggle) {
+        themeToggle.addEventListener('click', (e) => {
+          const next = root.classList.contains('theme-light') ? 'dark' : 'light';
+          const switchFn = () => {
+            applyTheme(next);
+            try { localStorage.setItem('kh_theme', next); } catch (err) {}
+          };
+          if (!document.startViewTransition) {
+            switchFn();
+            return;
+          }
+          const x = e.clientX || window.innerWidth / 2;
+          const y = e.clientY || 0;
+          const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+          root.classList.add('theme-transitioning');
+          const transition = document.startViewTransition(switchFn);
+          transition.ready.then(() => {
+            root.animate(
+              { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+              { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+            );
+          }).finally(() => {
+            transition.finished.finally(() => root.classList.remove('theme-transitioning'));
+          });
+        });
+      }
+
+      if (loginCard) {
+        const collapseCard = () => {
+          loginCard.classList.remove('is-expanded');
+          loginCard.classList.add('force-collapsed');
+          if (loginCard.contains(document.activeElement)) {
+            document.activeElement.blur();
+          }
+        };
+
+        const expandCard = () => {
+          loginCard.classList.remove('force-collapsed');
+          loginCard.classList.add('is-expanded');
+        };
+
+        loginCard.addEventListener('click', (e) => {
+          if (e.target.closest('#login-form')) {
+            expandCard();
+            return;
+          }
+          if (loginCard.classList.contains('is-expanded')) {
+            collapseCard();
+          } else {
+            expandCard();
+          }
+        });
+
+        loginCard.addEventListener('mouseleave', () => {
+          loginCard.classList.remove('force-collapsed');
+        });
+
+        loginCard.addEventListener('keydown', (e) => {
+          if (e.target === loginCard && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            if (loginCard.classList.contains('is-expanded')) {
+              collapseCard();
+            } else {
+              expandCard();
+            }
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!loginCard.classList.contains('is-expanded')) return;
+          if (loginCard.contains(e.target)) return;
+          if (themeToggle && themeToggle.contains(e.target)) return;
+          collapseCard();
+        });
+
+        [identifyInput, securityInput].forEach((input) => {
+          if (!input) return;
+          input.addEventListener('focus', expandCard);
+          input.addEventListener('input', () => {
+            if (identifyInput.value.trim() || securityInput.value.trim()) {
+              expandCard();
+            }
+          });
+        });
+      }
+
+      if (togglePasswordBtn && securityInput && passwordEyeIcon) {
+        togglePasswordBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const show = securityInput.type === 'password';
+          securityInput.type = show ? 'text' : 'password';
+          passwordEyeIcon.textContent = show ? 'visibility_off' : 'visibility';
+          togglePasswordBtn.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        });
+      }
+
+      if (lostBtn && feedback && feedbackText) {
+        lostBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          feedback.hidden = false;
+          feedback.classList.remove('text-error');
+          feedback.classList.add('text-on-surface-variant');
+          feedbackText.textContent = 'Hubungi administrator atau periksa kunci akses Anda.';
+        });
+      }
+
+      if (loginForm && feedback && feedbackText) {
+        loginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const user = identifyInput.value.trim();
+          const pass = securityInput.value.trim();
+          feedback.hidden = false;
+          if (!user || !pass) {
+            feedback.classList.remove('text-status-open', 'text-on-surface-variant');
+            feedback.classList.add('text-error');
+            feedbackText.textContent = 'Lengkapi Identify dan Security terlebih dahulu.';
+            return;
+          }
+          feedback.classList.remove('text-error', 'text-on-surface-variant');
+          feedback.classList.add('text-status-open');
+          feedbackText.textContent = 'Session unlocked — siap melanjutkan.';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
