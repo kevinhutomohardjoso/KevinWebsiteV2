@@ -25,6 +25,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  env: {
+    ADMIN_PATH: process.env.ADMIN_PATH ?? "",
+  },
   turbopack: {
     rules: {
       "*.css": {
