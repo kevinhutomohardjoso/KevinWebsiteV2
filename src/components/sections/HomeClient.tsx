@@ -448,7 +448,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         {/* HERO SECTION */}
         <section
           id="hero"
-          className="relative overflow-hidden pt-gutter-lg pb-gutter-xl border-b border-outline-variant"
+          className="relative overflow-hidden pt-gutter-md pb-gutter-lg border-b border-outline-variant"
         >
           {/* Ambient radial glow & orbit rings */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
@@ -472,13 +472,13 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               data-parallax-speed="0.45"
               className="text-center select-none pointer-events-none pt-gutter-sm relative z-0 will-change-transform max-w-[960px] mx-auto"
             >
-              <h1 className="font-display text-display-xl-mobile md:text-display-xl uppercase tracking-tight bg-gradient-to-b from-primary via-primary to-on-surface-variant bg-clip-text text-transparent">
+              <h1 className="font-display text-display-xl-mobile md:text-display-xl md:leading-[1.06] pb-3 uppercase tracking-tight bg-gradient-to-b from-primary via-primary to-on-surface-variant bg-clip-text text-transparent">
                 {data.hero.name}
               </h1>
             </div>
 
             {/* 3-Column Hero Composition */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-end -mt-8 sm:-mt-16 md:-mt-28 lg:-mt-44 relative z-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-end -mt-8 sm:-mt-16 md:-mt-24 lg:-mt-36 relative z-20">
               {/* Left Column (Desktop): Role Cards + Brief Tagline */}
               <div
                 data-parallax-speed="0.72"
@@ -524,7 +524,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   <img
                     src={data.hero.photo_url || '/assets/kevin-cutiut.png'}
                     alt={pick(data.hero, 'photo_alt', lang) || data.hero.name}
-                    className="w-full h-auto max-h-[420px] md:max-h-[580px] lg:max-h-[680px] object-contain object-bottom relative z-10 drop-shadow-[0_24px_48px_rgba(0,0,0,0.75)]"
+                    className="w-full h-auto max-h-[400px] md:max-h-[540px] lg:max-h-[600px] object-contain object-bottom relative z-10 drop-shadow-[0_24px_48px_rgba(0,0,0,0.75)]"
                   />
                 </div>
 

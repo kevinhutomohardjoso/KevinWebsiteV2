@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 export function middleware(req: NextRequest) {
-  const secret = process.env.ADMIN_PATH?.replace(/^\/+|\/+$/g, '');
+  const secret = process.env.ADMIN_PATH?.trim().replace(/^\/+|\/+$/g, '');
   const { pathname } = req.nextUrl;
 
   // Direct /admin access must always return 404

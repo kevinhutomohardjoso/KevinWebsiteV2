@@ -3,7 +3,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createServerSupabaseClient, isSupabaseServerConfigured } from './supabase/server';
 
 export function getAdminBasePath(): string {
-  const secret = process.env.ADMIN_PATH?.replace(/^\/+|\/+$/g, '');
+  const secret = process.env.ADMIN_PATH?.trim().replace(/^\/+|\/+$/g, '');
   return secret ? `/${secret}` : '/admin';
 }
 
