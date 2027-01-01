@@ -448,7 +448,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         {/* HERO SECTION */}
         <section
           id="hero"
-          className="relative overflow-hidden pt-gutter-md pb-gutter-lg border-b border-outline-variant"
+          className="relative overflow-hidden pt-2 pb-gutter-md border-b border-outline-variant"
         >
           {/* Ambient radial glow & orbit rings */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
@@ -470,23 +470,23 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
             {/* Monumental Display Name behind oversized cutout */}
             <div
               data-parallax-speed="0.45"
-              className="text-center select-none pointer-events-none pt-gutter-sm relative z-0 will-change-transform max-w-[960px] mx-auto"
+              className="text-center select-none pointer-events-none pt-0 relative z-0 will-change-transform max-w-[960px] mx-auto"
             >
-              <h1 className="font-display text-display-xl-mobile md:text-display-xl md:leading-[1.06] pb-3 uppercase tracking-tight bg-gradient-to-b from-primary via-primary to-on-surface-variant bg-clip-text text-transparent">
+              <h1 className="font-display text-display-xl-mobile md:text-[84px] lg:text-[90px] md:leading-[1.02] pb-2 uppercase tracking-tight bg-gradient-to-b from-primary via-primary to-on-surface-variant bg-clip-text text-transparent">
                 {data.hero.name}
               </h1>
             </div>
 
             {/* 3-Column Hero Composition */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-end -mt-8 sm:-mt-16 md:-mt-24 lg:-mt-36 relative z-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-end -mt-8 sm:-mt-16 md:-mt-28 lg:-mt-44 relative z-20">
               {/* Left Column (Desktop): Role Cards + Brief Tagline */}
               <div
                 data-parallax-speed="0.72"
-                className="hidden lg:flex lg:col-span-4 flex-col gap-gutter-md pb-gutter-lg order-1 will-change-transform"
+                className="hidden lg:flex lg:col-span-4 flex-col gap-gutter-sm pb-gutter-sm order-1 will-change-transform"
               >
                 <div
                   data-tilt-card
-                  className="rounded-lg bg-surface-container-low/95 border border-outline-variant p-gutter-md hover:border-outline will-change-transform"
+                  className="rounded-lg bg-surface-container-low/95 border border-outline-variant p-3.5 hover:border-outline will-change-transform"
                 >
                   <span className="font-headline text-headline-sm text-primary uppercase block">
                     {data.hero.name}
@@ -498,7 +498,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
                 <div
                   data-tilt-card
-                  className="rounded-lg bg-surface-container-low/95 border border-outline-variant p-gutter-md hover:border-outline will-change-transform"
+                  className="rounded-lg bg-surface-container-low/95 border border-outline-variant p-3.5 hover:border-outline will-change-transform"
                 >
                   <span className="font-headline text-headline-sm text-primary uppercase block">
                     {pick(data.services[1], 'title', lang) || 'LAPORAN & DASHBOARD'}
@@ -510,7 +510,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   </span>
                 </div>
 
-                <p className="text-body-md text-on-surface-variant text-pretty mt-gutter-xs max-w-prose">
+                <p className="text-body-md text-on-surface-variant text-pretty mt-1 max-w-prose">
                   {pick(data.hero, 'tagline', lang)}
                 </p>
               </div>
@@ -519,12 +519,12 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               <div className="lg:col-span-4 flex flex-col items-center justify-end relative order-1 lg:order-2">
                 <div
                   data-parallax-speed="0.85"
-                  className="relative w-full max-w-[480px] lg:w-[600px] lg:max-w-none flex justify-center -mt-6 md:-mt-14 will-change-transform"
+                  className="relative w-full max-w-[440px] lg:w-[540px] lg:max-w-none flex justify-center -mt-4 md:-mt-8 will-change-transform"
                 >
                   <img
                     src={data.hero.photo_url || '/assets/kevin-cutiut.png'}
                     alt={pick(data.hero, 'photo_alt', lang) || data.hero.name}
-                    className="w-full h-auto max-h-[400px] md:max-h-[540px] lg:max-h-[600px] object-contain object-bottom relative z-10 drop-shadow-[0_24px_48px_rgba(0,0,0,0.75)]"
+                    className="w-full h-auto max-h-[360px] md:max-h-[460px] lg:max-h-[500px] object-contain object-bottom relative z-10 drop-shadow-[0_24px_48px_rgba(0,0,0,0.75)]"
                   />
                 </div>
 
@@ -536,7 +536,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                 {/* Overlapping CTAs */}
                 <div
                   data-parallax-speed="1.15"
-                  className="relative z-30 -mt-2 lg:-mt-12 flex flex-wrap items-center justify-center gap-gutter-sm mt-4 lg:mt-[-48px] will-change-transform"
+                  className="relative z-30 -mt-2 lg:-mt-10 flex flex-wrap items-center justify-center gap-gutter-sm mt-3 lg:mt-[-40px] will-change-transform"
                 >
                   <button
                     type="button"
@@ -563,9 +563,9 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               {/* Right Column (Desktop): Services Summary Card + Status */}
               <div
                 data-parallax-speed="0.72"
-                className="hidden lg:flex lg:col-span-4 flex-col gap-gutter-md pb-gutter-lg order-3 will-change-transform"
+                className="hidden lg:flex lg:col-span-4 flex-col gap-gutter-sm pb-gutter-sm order-3 will-change-transform"
               >
-                <div className="rounded-lg bg-surface-container-low/95 border border-outline-variant p-gutter-md">
+                <div className="rounded-lg bg-surface-container-low/95 border border-outline-variant p-3.5">
                   <ul className="flex flex-col gap-1.5 font-mono text-mono-sm text-on-surface-variant">
                     {data.services.slice(0, 6).map((s) => (
                       <li key={s.id} className="flex items-center gap-2">
