@@ -89,7 +89,7 @@ export function LoginClient({ adminBasePath }: LoginClientProps) {
       <div className="login-shell relative flex flex-col overflow-hidden">
         {/* Minimal Floating Theme Toggle Only (No Public Navigation) */}
         <header className="fixed top-0 left-0 right-0 z-20 px-gutter-lg py-gutter-md pointer-events-none">
-          <div className="w-full max-w-[1680px] mx-auto flex items-center justify-end">
+          <div className="w-full max-w-[1280px] mx-auto flex items-center justify-end">
             <button
               id="theme-toggle"
               type="button"

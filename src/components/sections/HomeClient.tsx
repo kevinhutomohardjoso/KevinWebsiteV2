@@ -458,7 +458,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
             <div id="hero-particles" className="absolute inset-0" />
           </div>
 
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg relative z-10">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg relative z-10">
             {/* Mobile Status Pill */}
             <div className="flex lg:hidden justify-center mb-3">
               <div className="inline-flex items-center gap-2 font-mono text-mono-sm text-primary uppercase">
@@ -602,7 +602,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
         {/* SECTION 1: LAYANAN */}
         <section id="services" className="py-gutter-xl md:py-section border-b border-outline-variant">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
             <div className="sticky top-16 md:static z-20 bg-background/95 md:bg-transparent py-2 md:py-0 mb-gutter-lg md:mb-gutter-xl">
               <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
                 {labels.eyebrow}
@@ -709,7 +709,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
         {/* SECTION 2: KARYA & REPOSITORI GITHUB */}
         <section id="projects" className="py-gutter-xl md:py-section border-b border-outline-variant">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
             <div className="sticky top-16 md:static z-20 bg-background/95 md:bg-transparent py-2 md:py-0 flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
               <div>
                 <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
@@ -877,7 +877,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
         {/* SECTION 3: PENGALAMAN (Stacked Cards) */}
         <section id="experience" className="py-gutter-xl md:py-section border-b border-outline-variant">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
             <div className="sticky top-16 md:static z-20 bg-background/95 md:bg-transparent py-2 md:py-0 mb-gutter-lg md:mb-gutter-xl">
               <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
                 {labels.eyebrow}
@@ -944,7 +944,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
         {/* SECTION 4: SERTIFIKASI */}
         <section id="certifications" className="py-gutter-xl md:py-section border-b border-outline-variant">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
             <div className="mb-gutter-lg">
               <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
                 {labels.eyebrow}
@@ -982,7 +982,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
         {/* SECTION 5: PERANGKAT LUNAK (Grouped 4 + 4) */}
         <section id="software" className="py-gutter-xl md:py-section border-b border-outline-variant">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg flex flex-col gap-gutter-xl">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg flex flex-col gap-gutter-xl">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-sm">
               <div>
                 <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
@@ -1058,7 +1058,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
         {/* SECTION 7: KONTAK */}
         <section id="contact" className="py-gutter-xl md:py-section">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg text-center flex flex-col items-center gap-gutter-lg">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg text-center flex flex-col items-center gap-gutter-lg">
             <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
               {labels.eyebrow}
             </span>

@@ -14,7 +14,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-outline-variant bg-background">
-      <div className="mx-auto grid w-full max-w-[1680px] grid-cols-1 md:grid-cols-3 items-center gap-gutter-md px-gutter-md md:px-gutter-xl py-gutter-lg">
+      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 md:grid-cols-3 items-center gap-gutter-md px-gutter-md md:px-gutter-xl py-gutter-lg">
         {/* Left: Logo & Name */}
         <div className="flex items-center justify-center md:justify-start gap-3">
           <img

@@ -62,7 +62,7 @@ export function FeedbackSection({ initialSummary }: FeedbackSectionProps) {
 
   return (
     <section id="feedback" className="py-gutter-xl md:py-section border-b border-outline-variant">
-      <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg">
+      <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
           {/* Left Column: Heading + Description + Average Rating Card */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-gutter-md h-full">

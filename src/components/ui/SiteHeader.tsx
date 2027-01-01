@@ -66,7 +66,7 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
         hidden ? '-translate-y-full' : 'translate-y-0'
       }`}
     >
-      <div className="w-full max-w-[1680px] mx-auto flex items-center justify-between gap-gutter-md">
+      <div className="w-full max-w-[1280px] mx-auto flex items-center justify-between gap-gutter-md">
         {/* Brand */}
         <button
           type="button"

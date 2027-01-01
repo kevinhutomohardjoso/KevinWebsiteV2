@@ -5,7 +5,7 @@ import { AboutClient } from '@/components/sections/AboutClient';
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPublicPortfolioData();
-  const title = `Tentang Saya — ${data.hero.name}`;
+  const title = 'Tentang — kevinhardjoso portfolio';
   const description =
     data.settings.seo_description?.value_id ||
     'Profil, pengalaman, dan perangkat lunak Kevin Hutomo Hardjoso.';

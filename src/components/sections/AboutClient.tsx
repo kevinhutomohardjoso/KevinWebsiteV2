@@ -97,7 +97,7 @@ export function AboutClient({ data }: { data: PublicPortfolioData }) {
       <main className="flex-1">
         {/* ABOUT HERO SPLIT */}
         <section className="pt-gutter-lg pb-gutter-xl border-b border-outline-variant">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
             {/* Left: Portrait Card + Metadata Table */}
             <div className="lg:col-span-5 flex flex-col gap-gutter-md" data-reveal>
               <div
@@ -197,7 +197,7 @@ export function AboutClient({ data }: { data: PublicPortfolioData }) {
 
         {/* PERANGKAT LUNAK (Grouped 4 + 4 with Monochrome SVG Icons) */}
         <section className="py-gutter-xl md:py-section">
-          <div className="w-full max-w-[1680px] mx-auto px-gutter-md md:px-gutter-lg flex flex-col gap-gutter-xl">
+          <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg flex flex-col gap-gutter-xl">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-sm">
               <div>
                 <span className="font-mono text-mono-sm text-on-surface-variant uppercase">

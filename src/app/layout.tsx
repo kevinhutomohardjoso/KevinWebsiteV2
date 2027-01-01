@@ -25,9 +25,14 @@ const sourceCodePro = Source_Code_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "Kevin Hutomo Hardjoso — Administrasi, Data & Operasional",
+  title: "kevinhardjoso portfolio",
   description:
     "Portofolio Kevin Hutomo Hardjoso — Freelancer Administrasi, Data & Operasional.",
+  icons: {
+    icon: "/assets/kevin-logo.png",
+    shortcut: "/assets/kevin-logo.png",
+    apple: "/assets/kevin-logo.png",
+  },
 };
 
 export default function RootLayout({

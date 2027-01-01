@@ -5,9 +5,11 @@ import { HomeClient } from '@/components/sections/HomeClient';
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPublicPortfolioData();
+  const rawSeoTitle = data.settings.seo_title?.value_id?.trim();
   const title =
-    data.settings.seo_title?.value_id ||
-    'Kevin Hutomo Hardjoso — Freelancer Administrasi, Data & Operasional';
+    !rawSeoTitle || rawSeoTitle.startsWith('Kevin Hutomo Hardjoso —')
+      ? 'kevinhardjoso portfolio'
+      : rawSeoTitle;
   const description =
     data.settings.seo_description?.value_id ||
     'Portofolio Kevin Hutomo Hardjoso — Freelancer Administrasi, Data & Operasional.';
