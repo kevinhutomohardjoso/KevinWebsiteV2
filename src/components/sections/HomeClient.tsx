@@ -470,7 +470,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
             {/* Monumental Display Name behind oversized cutout */}
             <div
               data-parallax-speed="0.45"
-              className="text-center select-none pointer-events-none pt-gutter-sm relative z-0 will-change-transform"
+              className="text-center select-none pointer-events-none pt-gutter-sm relative z-0 will-change-transform max-w-[960px] mx-auto"
             >
               <h1 className="font-display text-display-xl-mobile md:text-display-xl uppercase tracking-tight bg-gradient-to-b from-primary via-primary to-on-surface-variant bg-clip-text text-transparent">
                 {data.hero.name}
@@ -504,7 +504,9 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                     {pick(data.services[1], 'title', lang) || 'LAPORAN & DASHBOARD'}
                   </span>
                   <span className="font-mono text-mono-sm text-on-surface-variant block mt-1">
-                    Excel, Google Sheets &amp; sistem web
+                    {lang === 'id'
+                      ? 'Excel, Google Sheets & sistem web'
+                      : 'Excel, Google Sheets & web systems'}
                   </span>
                 </div>
 
@@ -517,12 +519,12 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               <div className="lg:col-span-4 flex flex-col items-center justify-end relative order-1 lg:order-2">
                 <div
                   data-parallax-speed="0.85"
-                  className="relative w-full max-w-[320px] sm:max-w-[440px] lg:w-[560px] lg:max-w-none flex justify-center -mt-4 md:-mt-14 will-change-transform"
+                  className="relative w-full max-w-[480px] lg:w-[600px] lg:max-w-none flex justify-center -mt-6 md:-mt-14 will-change-transform"
                 >
                   <img
                     src={data.hero.photo_url || '/assets/kevin-cutiut.png'}
                     alt={pick(data.hero, 'photo_alt', lang) || data.hero.name}
-                    className="w-full h-auto max-h-[380px] md:max-h-[540px] object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.65)]"
+                    className="w-full h-auto max-h-[420px] md:max-h-[580px] lg:max-h-[680px] object-contain object-bottom relative z-10 drop-shadow-[0_24px_48px_rgba(0,0,0,0.75)]"
                   />
                 </div>
 
