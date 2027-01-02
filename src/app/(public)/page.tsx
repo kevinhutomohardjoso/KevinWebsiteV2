@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { getPublicPortfolioData } from '@/lib/portfolio-data';
 import { HomeClient } from '@/components/sections/HomeClient';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPublicPortfolioData();
   const rawSeoTitle = data.settings.seo_title?.value_id?.trim();

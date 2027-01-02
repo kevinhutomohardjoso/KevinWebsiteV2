@@ -179,6 +179,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
   const [projectFilter, setProjectFilter] = useState<'all' | 'web'>('all');
   const [activeProject, setActiveProject] = useState<ProjectRow | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
 
   const servicesTrackRef = useInertiaWheelScrollX();
   const projectsTrackRef = useInertiaWheelScrollX();
@@ -445,10 +446,28 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
     return data.projects.filter((p) => p.category.toLowerCase() === 'web');
   }, [data.projects, projectFilter]);
 
-  const githubProjects = useMemo(
-    () => data.projects.filter((p) => Boolean(p.code_url)),
-    [data.projects]
-  );
+  const githubProjects = useMemo(() => {
+    const dbRepos = data.projects
+      .filter((p) => Boolean(p.code_url))
+      .map((p) => ({
+        id: p.id,
+        title: formatCleanTitle(pick(p, 'title', lang)),
+        description: pick(p, 'description', lang),
+        url: p.code_url || '#',
+        badge: p.category.toUpperCase(),
+      }));
+    const seen = new Set(dbRepos.map((r) => r.url.toLowerCase().replace(/\/+$/, '')));
+    const liveRepos = (data.githubRepos ?? [])
+      .filter((gh) => !seen.has(gh.html_url.toLowerCase().replace(/\/+$/, '')))
+      .map((gh) => ({
+        id: gh.id,
+        title: formatCleanTitle(gh.title),
+        description: gh.description,
+        url: gh.html_url,
+        badge: (gh.language || 'REPO').toUpperCase(),
+      }));
+    return [...dbRepos, ...liveRepos];
+  }, [data.projects, data.githubRepos, lang]);
 
   const dataTools = useMemo(
     () => data.tools.filter((t) => t.category === 'data'),
@@ -475,10 +494,13 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
   return (
     <div className="bg-grid-pattern bg-background text-on-background flex flex-col">
-      <WelcomeIntroOverlay />
+      <WelcomeIntroOverlay onRevealed={() => setIntroDone(true)} />
       <SiteHeader variant="home" />
 
-      <main className="flex-1 main-preview-reveal">
+      <main
+        className={introDone ? 'flex-1' : 'flex-1 main-preview-reveal'}
+        onAnimationEnd={() => setIntroDone(true)}
+      >
         {/* HERO SECTION */}
         <section
           id="hero"
@@ -660,7 +682,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   <article
                     key={service.id}
                     data-stack-card
-                    style={{ '--stack-top': `${74 + idx * 10}px` } as React.CSSProperties}
+                    style={{ '--stack-top': `${74 + idx * 10}px`, zIndex: idx + 1 } as React.CSSProperties}
                     className="sticky md:static shadow-lg md:shadow-none w-full md:shrink-0 md:w-[270px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md"
                   >
                     <div className="flex flex-col gap-gutter-md">
@@ -805,7 +827,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                     key={project.id}
                     data-tilt-card
                     data-stack-card
-                    style={{ '--stack-top': `${74 + idx * 10}px` } as React.CSSProperties}
+                    style={{ '--stack-top': `${74 + idx * 10}px`, zIndex: idx + 1 } as React.CSSProperties}
                     role="button"
                     tabIndex={0}
                     onClick={() => {
@@ -879,39 +901,36 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               </div>
 
               <div className="divide-y divide-outline-variant border-y border-outline-variant">
-                {githubProjects.map((repo) => {
-                  const title = formatCleanTitle(pick(repo, 'title', lang));
-                  return (
-                    <a
-                      key={repo.id}
-                      href={repo.code_url || '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => trackClickEvent('project_code', title, '/')}
-                      className="py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md group hover:bg-surface-container-low/60 px-gutter-sm -mx-gutter-sm rounded-md transition-colors"
-                    >
-                      <div className="flex items-start gap-gutter-md">
-                        <span className="material-symbols-outlined text-xl text-secondary mt-0.5 shrink-0" aria-hidden="true">
-                          folder_open
-                        </span>
-                        <div>
-                          <span className="font-headline text-headline-sm text-primary uppercase group-hover:underline">
-                            {title}
-                          </span>
-                          <p className="text-body-md text-on-surface-variant mt-1 text-pretty">
-                            {pick(repo, 'description', lang)}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="inline-flex items-center gap-2 font-mono text-mono-sm text-secondary shrink-0">
-                        <span>{repo.category.toUpperCase()}</span>
-                        <span className="material-symbols-outlined text-base" aria-hidden="true">
-                          north_east
-                        </span>
+                {githubProjects.map((repo) => (
+                  <a
+                    key={repo.id}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackClickEvent('project_code', repo.title, '/')}
+                    className="py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md group hover:bg-surface-container-low/60 px-gutter-sm -mx-gutter-sm rounded-md transition-colors"
+                  >
+                    <div className="flex items-start gap-gutter-md">
+                      <span className="material-symbols-outlined text-xl text-secondary mt-0.5 shrink-0" aria-hidden="true">
+                        folder_open
                       </span>
-                    </a>
-                  );
-                })}
+                      <div>
+                        <span className="font-headline text-headline-sm text-primary uppercase group-hover:underline">
+                          {repo.title}
+                        </span>
+                        <p className="text-body-md text-on-surface-variant mt-1 text-pretty">
+                          {repo.description}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-2 font-mono text-mono-sm text-secondary shrink-0">
+                      <span>{repo.badge}</span>
+                      <span className="material-symbols-outlined text-base" aria-hidden="true">
+                        north_east
+                      </span>
+                    </span>
+                  </a>
+                ))}
               </div>
             </div>
           </div>
@@ -944,7 +963,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   <article
                     key={exp.id}
                     data-stack-card={idx}
-                    style={{ '--stack-top': `${74 + idx * 10}px` } as React.CSSProperties}
+                    style={{ '--stack-top': `${74 + idx * 10}px`, zIndex: idx + 1 } as React.CSSProperties}
                     className={`sticky ${stickyTopClass} shadow-lg md:shadow-none md:min-h-[280px] origin-top will-change-transform rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-start`}
                   >
                     <div className="md:col-span-4 flex items-start gap-gutter-md">

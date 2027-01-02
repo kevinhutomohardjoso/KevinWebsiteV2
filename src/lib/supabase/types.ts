@@ -114,6 +114,14 @@ export interface CompetencyGroup {
   items: CompetencyItem[];
 }
 
+export interface GithubRepoItem {
+  id: string;
+  title: string;
+  description: string;
+  html_url: string;
+  language: string | null;
+}
+
 export interface PublicPortfolioData {
   hero: HeroRow;
   about: AboutRow;
@@ -129,4 +137,5 @@ export interface PublicPortfolioData {
     id: CompetencyGroup[];
     en: CompetencyGroup[];
   };
+  githubRepos?: GithubRepoItem[];
 }

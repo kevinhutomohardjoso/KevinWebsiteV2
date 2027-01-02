@@ -7,12 +7,51 @@ import type {
   ContactRow,
   ExperienceRow,
   FeedbackSummary,
+  GithubRepoItem,
   HeroRow,
   ProjectRow,
   PublicPortfolioData,
   ServiceRow,
   ToolRow,
 } from './supabase/types';
+
+async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
+  try {
+    const res = await fetch(
+      'https://api.github.com/users/kevinhutomohardjoso/repos?sort=updated&per_page=15',
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'Portfolio-Kevin-V2',
+        },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(3000),
+      }
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as Array<{
+      id: number;
+      name: string;
+      description: string | null;
+      html_url: string;
+      language: string | null;
+      fork?: boolean;
+      private?: boolean;
+    }>;
+    if (!Array.isArray(json)) return [];
+    return json
+      .filter((r) => !r.fork && !r.private)
+      .map((r) => ({
+        id: `gh-${r.id}`,
+        title: r.name,
+        description: r.description || `Repositori publik GitHub ${r.name}.`,
+        html_url: r.html_url,
+        language: r.language,
+      }));
+  } catch {
+    return [];
+  }
+}
 
 function parseCompetencies(raw: string | null | undefined, fallback: CompetencyGroup[]): CompetencyGroup[] {
   if (!raw) return fallback;
@@ -42,6 +81,7 @@ export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
       contactsRes,
       settingsRes,
       feedbackRes,
+      githubRepos,
     ] = await Promise.all([
       supabase.from('hero').select('*').eq('id', 1).maybeSingle(),
       supabase.from('about').select('*').eq('id', 1).maybeSingle(),
@@ -53,6 +93,7 @@ export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
       supabase.from('contacts').select('*').eq('is_published', true).order('sort_order', { ascending: true }),
       supabase.from('site_settings').select('key, value_id, value_en'),
       supabase.rpc('feedback_summary'),
+      fetchPublicGithubRepos(),
     ]);
 
     const settingsMap: Record<string, { value_id: string | null; value_en: string | null }> = {
@@ -110,6 +151,7 @@ export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
         id: parseCompetencies(compSetting?.value_id, DEFAULT_PORTFOLIO_DATA.competencies.id),
         en: parseCompetencies(compSetting?.value_en, DEFAULT_PORTFOLIO_DATA.competencies.en),
       },
+      githubRepos,
     };
   } catch {
     return DEFAULT_PORTFOLIO_DATA;

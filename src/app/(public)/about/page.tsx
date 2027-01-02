@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { getPublicPortfolioData } from '@/lib/portfolio-data';
 import { AboutClient } from '@/components/sections/AboutClient';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPublicPortfolioData();
   const title = 'Tentang — kevinhardjoso portfolio';
