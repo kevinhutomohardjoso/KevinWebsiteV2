@@ -348,10 +348,14 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
               activeMode === 'html' && isUploadedHtml && fetchedHtmlDoc ? (
                 <iframe
                   key={iframeKey}
-                  srcDoc={`<style>*{scrollbar-width:none !important;-ms-overflow-style:none !important}*::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}</style>${fetchedHtmlDoc}`}
+                  srcDoc={`<style>*{scrollbar-width:thin !important;scrollbar-color:rgba(255,255,255,0.14) transparent !important}*::-webkit-scrollbar{width:3px !important;height:3px !important}*::-webkit-scrollbar-track{background:transparent !important}*::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14) !important;border-radius:9999px !important}*::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.28) !important}*::-webkit-scrollbar-button{display:none !important;width:0 !important;height:0 !important}</style>${fetchedHtmlDoc}`}
                   title={title}
                   sandbox="allow-scripts allow-same-origin allow-forms"
-                  style={{ colorScheme: 'dark' }}
+                  style={{
+                    colorScheme: 'dark',
+                    scrollbarWidth: 'thin',
+                    scrollbarColor: 'rgba(255,255,255,0.14) transparent',
+                  }}
                   className="h-full w-full flex-1 border-0 bg-surface-container-lowest"
                 />
               ) : (
@@ -360,7 +364,11 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
                   src={previewSrc}
                   title={title}
                   sandbox="allow-scripts allow-same-origin allow-forms"
-                  style={{ colorScheme: 'dark' }}
+                  style={{
+                    colorScheme: 'dark',
+                    scrollbarWidth: 'thin',
+                    scrollbarColor: 'rgba(255,255,255,0.14) transparent',
+                  }}
                   className="h-full w-full flex-1 border-0 bg-surface-container-lowest"
                 />
               )

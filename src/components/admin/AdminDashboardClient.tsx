@@ -286,9 +286,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
   } | null>(null);
   const [activeHelpKey, setActiveHelpKey] = useState<string | null>(null);
 
-  // Media upload state
+  // Media upload & explorer state
   const [uploadAltId, setUploadAltId] = useState('');
   const [uploadAltEn, setUploadAltEn] = useState('');
+  const [listMode, setListMode] = useState<'grid' | 'detail'>('grid');
+  const [mediaViewMode, setMediaViewMode] = useState<'xl' | 'medium' | 'list' | 'details'>('medium');
+  const [mediaSort, setMediaSort] = useState<'newest' | 'oldest' | 'name_asc' | 'name_desc'>('newest');
+  const [mediaSearch, setMediaSearch] = useState('');
   const [translatingKeys, setTranslatingKeys] = useState<Record<string, boolean>>({});
   const translateTimersRef = useRef<Record<string, number>>({});
   const lastRowResultRef = useRef<unknown>(null);
@@ -1330,207 +1334,372 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
           {/* VIEW: SERVICES */}
           {view === 'services' && (
             <div className="flex flex-col gap-4">
-              <button
-                type="button"
-                onClick={() =>
-                  setModalState({
-                    table: 'services',
-                    item: {
-                      title_id: '',
-                      title_en: '',
-                      description_id: '',
-                      description_en: '',
-                      sort_order: services.length + 1,
-                      is_published: true,
-                    },
-                  })
-                }
-                className="btn-metallic self-start rounded-full px-5 py-2 text-label-md"
-              >
-                + Tambah Layanan
-              </button>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {services.map((s) => (
-                  <div
-                    key={s.id}
-                    className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalState({
+                      table: 'services',
+                      item: {
+                        title_id: '',
+                        title_en: '',
+                        description_id: '',
+                        description_en: '',
+                        sort_order: services.length + 1,
+                        is_published: true,
+                      },
+                    })
+                  }
+                  className="btn-metallic rounded-full px-5 py-2 text-label-md"
+                >
+                  + Tambah Layanan
+                </button>
+                <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setListMode('grid')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-mono-sm text-secondary">
-                          #{s.sort_order} · {s.is_published ? 'Tayang' : 'Draf'}
-                        </span>
-                      </div>
-                      <h3 className="mt-1 font-headline text-headline-sm text-primary">{s.title_id}</h3>
-                      <p className="text-body-md text-on-surface-variant">{s.description_id}</p>
-                    </div>
-                    <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
-                      <button
-                        type="button"
-                        onClick={() => setModalState({ table: 'services', item: { ...s } })}
-                        className="text-label-md text-primary hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (await apiCall({ table: 'services', action: 'delete', id: s.id })) {
-                            setServices((prev) => prev.filter((x) => x.id !== s.id));
-                            showToast('Layanan dihapus.');
-                          }
-                        }}
-                        className="text-label-md text-error hover:underline"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                    Kartu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setListMode('detail')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    List Detail
+                  </button>
+                </div>
               </div>
+
+              {listMode === 'detail' ? (
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-outline-variant bg-surface-container-low font-mono text-[11px] text-secondary">
+                      <tr>
+                        <th className="px-3 py-2.5 w-12">#</th>
+                        <th className="px-3 py-2.5 w-24">Status</th>
+                        <th className="px-3 py-2.5">Judul Layanan</th>
+                        <th className="px-3 py-2.5">Deskripsi</th>
+                        <th className="px-3 py-2.5 text-right w-28">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {services.map((s) => (
+                        <tr key={s.id} className="hover:bg-surface-container-low/50">
+                          <td className="px-3 py-2.5 font-mono text-secondary">{s.sort_order}</td>
+                          <td className="px-3 py-2.5 font-mono">{s.is_published ? 'Tayang' : 'Draf'}</td>
+                          <td className="px-3 py-2.5 font-medium text-primary">{s.title_id}</td>
+                          <td className="px-3 py-2.5 text-on-surface-variant max-w-md truncate">{s.description_id}</td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-3">
+                            <button type="button" onClick={() => setModalState({ table: 'services', item: { ...s } })} className="text-primary hover:underline">Edit</button>
+                            <button type="button" onClick={async () => { if (await apiCall({ table: 'services', action: 'delete', id: s.id })) { setServices((prev) => prev.filter((x) => x.id !== s.id)); showToast('Layanan dihapus.'); } }} className="text-error hover:underline">Hapus</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {services.map((s) => (
+                    <div
+                      key={s.id}
+                      className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-mono-sm text-secondary">
+                            #{s.sort_order} · {s.is_published ? 'Tayang' : 'Draf'}
+                          </span>
+                        </div>
+                        <h3 className="mt-1 font-headline text-headline-sm text-primary">{s.title_id}</h3>
+                        <p className="text-body-md text-on-surface-variant">{s.description_id}</p>
+                      </div>
+                      <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
+                        <button
+                          type="button"
+                          onClick={() => setModalState({ table: 'services', item: { ...s } })}
+                          className="text-label-md text-primary hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await apiCall({ table: 'services', action: 'delete', id: s.id })) {
+                              setServices((prev) => prev.filter((x) => x.id !== s.id));
+                              showToast('Layanan dihapus.');
+                            }
+                          }}
+                          className="text-label-md text-error hover:underline"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
           {/* VIEW: PROJECTS */}
           {view === 'projects' && (
             <div className="flex flex-col gap-4">
-              <button
-                type="button"
-                onClick={() =>
-                  setModalState({
-                    table: 'projects',
-                    item: {
-                      title_id: '',
-                      title_en: '',
-                      description_id: '',
-                      description_en: '',
-                      category: 'web',
-                      demo_url: '',
-                      code_url: '',
-                      preview_type: 'html',
-                      preview_file_url: '',
-                      preview_images: [],
-                      image_url: '',
-                      needs_confirmation: false,
-                      sort_order: projects.length + 1,
-                      is_published: true,
-                    },
-                  })
-                }
-                className="btn-metallic self-start rounded-full px-5 py-2 text-label-md"
-              >
-                + Tambah Karya
-              </button>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {projects.map((p) => (
-                  <div
-                    key={p.id}
-                    className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalState({
+                      table: 'projects',
+                      item: {
+                        title_id: '',
+                        title_en: '',
+                        description_id: '',
+                        description_en: '',
+                        category: 'web',
+                        demo_url: '',
+                        code_url: '',
+                        preview_type: 'html',
+                        preview_file_url: '',
+                        preview_images: [],
+                        image_url: '',
+                        needs_confirmation: false,
+                        sort_order: projects.length + 1,
+                        is_published: true,
+                      },
+                    })
+                  }
+                  className="btn-metallic rounded-full px-5 py-2 text-label-md"
+                >
+                  + Tambah Karya
+                </button>
+                <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setListMode('grid')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
                   >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-mono-sm text-secondary">
-                          #{p.sort_order} · {p.is_published ? 'Tayang' : 'Draf'} · {p.preview_type}
-                        </span>
-                        {p.needs_confirmation && (
-                          <span className="rounded-full border border-error/50 bg-error/10 px-2 py-0.5 font-mono text-[11px] text-error">
-                            needs_confirmation
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="mt-1 font-headline text-headline-sm text-primary">{p.title_id}</h3>
-                      <p className="text-body-md text-on-surface-variant">{p.description_id}</p>
-                    </div>
-                    <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
-                      <button
-                        type="button"
-                        onClick={() => setModalState({ table: 'projects', item: { ...p } })}
-                        className="text-label-md text-primary hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (await apiCall({ table: 'projects', action: 'delete', id: p.id })) {
-                            setProjects((prev) => prev.filter((x) => x.id !== p.id));
-                            showToast('Karya dihapus.');
-                          }
-                        }}
-                        className="text-label-md text-error hover:underline"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                    Kartu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setListMode('detail')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    List Detail
+                  </button>
+                </div>
               </div>
+
+              {listMode === 'detail' ? (
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-outline-variant bg-surface-container-low font-mono text-[11px] text-secondary">
+                      <tr>
+                        <th className="px-3 py-2.5 w-12">#</th>
+                        <th className="px-3 py-2.5 w-24">Status</th>
+                        <th className="px-3 py-2.5 w-24">Mode</th>
+                        <th className="px-3 py-2.5">Judul Karya</th>
+                        <th className="px-3 py-2.5">Deskripsi</th>
+                        <th className="px-3 py-2.5 text-right w-28">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {projects.map((p) => (
+                        <tr key={p.id} className="hover:bg-surface-container-low/50">
+                          <td className="px-3 py-2.5 font-mono text-secondary">{p.sort_order}</td>
+                          <td className="px-3 py-2.5 font-mono">{p.is_published ? 'Tayang' : 'Draf'}</td>
+                          <td className="px-3 py-2.5 font-mono text-secondary">{p.preview_type}</td>
+                          <td className="px-3 py-2.5 font-medium text-primary">{p.title_id}</td>
+                          <td className="px-3 py-2.5 text-on-surface-variant max-w-md truncate">{p.description_id}</td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-3">
+                            <button type="button" onClick={() => setModalState({ table: 'projects', item: { ...p } })} className="text-primary hover:underline">Edit</button>
+                            <button type="button" onClick={async () => { if (await apiCall({ table: 'projects', action: 'delete', id: p.id })) { setProjects((prev) => prev.filter((x) => x.id !== p.id)); showToast('Karya dihapus.'); } }} className="text-error hover:underline">Hapus</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {projects.map((p) => (
+                    <div
+                      key={p.id}
+                      className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-mono-sm text-secondary">
+                            #{p.sort_order} · {p.is_published ? 'Tayang' : 'Draf'} · {p.preview_type}
+                          </span>
+                          {p.needs_confirmation && (
+                            <span className="rounded-full border border-error/50 bg-error/10 px-2 py-0.5 font-mono text-[11px] text-error">
+                              needs_confirmation
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-1 font-headline text-headline-sm text-primary">{p.title_id}</h3>
+                        <p className="text-body-md text-on-surface-variant">{p.description_id}</p>
+                      </div>
+                      <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
+                        <button
+                          type="button"
+                          onClick={() => setModalState({ table: 'projects', item: { ...p } })}
+                          className="text-label-md text-primary hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await apiCall({ table: 'projects', action: 'delete', id: p.id })) {
+                              setProjects((prev) => prev.filter((x) => x.id !== p.id));
+                              showToast('Karya dihapus.');
+                            }
+                          }}
+                          className="text-label-md text-error hover:underline"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
           {/* VIEW: EXPERIENCE */}
           {view === 'experience' && (
             <div className="flex flex-col gap-4">
-              <button
-                type="button"
-                onClick={() =>
-                  setModalState({
-                    table: 'experiences',
-                    item: {
-                      role_id: '',
-                      role_en: '',
-                      company: '',
-                      start_date: '',
-                      end_date: '',
-                      is_current: false,
-                      bullets_id: [],
-                      bullets_en: [],
-                      sort_order: experiences.length + 1,
-                      is_published: true,
-                    },
-                  })
-                }
-                className="btn-metallic self-start rounded-full px-5 py-2 text-label-md"
-              >
-                + Tambah Pengalaman
-              </button>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {experiences.map((exp) => (
-                  <div
-                    key={exp.id}
-                    className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalState({
+                      table: 'experiences',
+                      item: {
+                        role_id: '',
+                        role_en: '',
+                        company: '',
+                        start_date: '',
+                        end_date: '',
+                        is_current: false,
+                        bullets_id: [],
+                        bullets_en: [],
+                        sort_order: experiences.length + 1,
+                        is_published: true,
+                      },
+                    })
+                  }
+                  className="btn-metallic rounded-full px-5 py-2 text-label-md"
+                >
+                  + Tambah Pengalaman
+                </button>
+                <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setListMode('grid')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
                   >
-                    <div>
-                      <span className="font-mono text-mono-sm text-secondary">
-                        #{exp.sort_order} · {exp.is_published ? 'Tayang' : 'Draf'}
-                      </span>
-                      <h3 className="mt-1 font-headline text-headline-sm text-primary">{exp.role_id}</h3>
-                      <p className="text-body-md text-on-surface-variant">{exp.company}</p>
-                    </div>
-                    <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
-                      <button
-                        type="button"
-                        onClick={() => setModalState({ table: 'experiences', item: { ...exp } })}
-                        className="text-label-md text-primary hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (await apiCall({ table: 'experiences', action: 'delete', id: exp.id })) {
-                            setExperiences((prev) => prev.filter((x) => x.id !== exp.id));
-                            showToast('Pengalaman dihapus.');
-                          }
-                        }}
-                        className="text-label-md text-error hover:underline"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                    Kartu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setListMode('detail')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    List Detail
+                  </button>
+                </div>
               </div>
+
+              {listMode === 'detail' ? (
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-outline-variant bg-surface-container-low font-mono text-[11px] text-secondary">
+                      <tr>
+                        <th className="px-3 py-2.5 w-12">#</th>
+                        <th className="px-3 py-2.5 w-24">Status</th>
+                        <th className="px-3 py-2.5">Jabatan</th>
+                        <th className="px-3 py-2.5">Perusahaan</th>
+                        <th className="px-3 py-2.5">Periode</th>
+                        <th className="px-3 py-2.5 text-right w-28">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {experiences.map((exp) => (
+                        <tr key={exp.id} className="hover:bg-surface-container-low/50">
+                          <td className="px-3 py-2.5 font-mono text-secondary">{exp.sort_order}</td>
+                          <td className="px-3 py-2.5 font-mono">{exp.is_published ? 'Tayang' : 'Draf'}</td>
+                          <td className="px-3 py-2.5 font-medium text-primary">{exp.role_id}</td>
+                          <td className="px-3 py-2.5 text-on-surface-variant">{exp.company}</td>
+                          <td className="px-3 py-2.5 font-mono text-secondary">
+                            {exp.start_date} – {exp.is_current ? 'Sekarang' : exp.end_date}
+                          </td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-3">
+                            <button type="button" onClick={() => setModalState({ table: 'experiences', item: { ...exp } })} className="text-primary hover:underline">Edit</button>
+                            <button type="button" onClick={async () => { if (await apiCall({ table: 'experiences', action: 'delete', id: exp.id })) { setExperiences((prev) => prev.filter((x) => x.id !== exp.id)); showToast('Pengalaman dihapus.'); } }} className="text-error hover:underline">Hapus</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {experiences.map((exp) => (
+                    <div
+                      key={exp.id}
+                      className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <span className="font-mono text-mono-sm text-secondary">
+                          #{exp.sort_order} · {exp.is_published ? 'Tayang' : 'Draf'}
+                        </span>
+                        <h3 className="mt-1 font-headline text-headline-sm text-primary">{exp.role_id}</h3>
+                        <p className="text-body-md text-on-surface-variant">{exp.company}</p>
+                      </div>
+                      <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
+                        <button
+                          type="button"
+                          onClick={() => setModalState({ table: 'experiences', item: { ...exp } })}
+                          className="text-label-md text-primary hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await apiCall({ table: 'experiences', action: 'delete', id: exp.id })) {
+                              setExperiences((prev) => prev.filter((x) => x.id !== exp.id));
+                              showToast('Pengalaman dihapus.');
+                            }
+                          }}
+                          className="text-label-md text-error hover:underline"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -1596,118 +1765,224 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
           {/* VIEW: TOOLS */}
           {view === 'tools' && (
             <div className="flex flex-col gap-4">
-              <button
-                type="button"
-                onClick={() =>
-                  setModalState({
-                    table: 'tools',
-                    item: {
-                      name: '',
-                      category: 'data',
-                      role_id: '',
-                      role_en: '',
-                      sort_order: tools.length + 1,
-                    },
-                  })
-                }
-                className="btn-metallic self-start rounded-full px-5 py-2 text-label-md"
-              >
-                + Tambah Tool
-              </button>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {tools.map((t) => (
-                  <div
-                    key={t.id}
-                    className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalState({
+                      table: 'tools',
+                      item: {
+                        name: '',
+                        category: 'data',
+                        role_id: '',
+                        role_en: '',
+                        sort_order: tools.length + 1,
+                      },
+                    })
+                  }
+                  className="btn-metallic rounded-full px-5 py-2 text-label-md"
+                >
+                  + Tambah Tool
+                </button>
+                <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setListMode('grid')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
                   >
-                    <div>
-                      <span className="font-mono text-mono-sm text-secondary">{t.category}</span>
-                      <h3 className="mt-1 font-headline text-headline-sm text-primary">{t.name}</h3>
-                      <p className="text-body-md text-on-surface-variant">{t.role_id}</p>
-                    </div>
-                    <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
-                      <button
-                        type="button"
-                        onClick={() => setModalState({ table: 'tools', item: { ...t } })}
-                        className="text-label-md text-primary hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (await apiCall({ table: 'tools', action: 'delete', id: t.id })) {
-                            setTools((prev) => prev.filter((x) => x.id !== t.id));
-                            showToast('Tool dihapus.');
-                          }
-                        }}
-                        className="text-label-md text-error hover:underline"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                    Kartu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setListMode('detail')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    List Detail
+                  </button>
+                </div>
               </div>
+
+              {listMode === 'detail' ? (
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-outline-variant bg-surface-container-low font-mono text-[11px] text-secondary">
+                      <tr>
+                        <th className="px-3 py-2.5 w-12">#</th>
+                        <th className="px-3 py-2.5 w-28">Kategori</th>
+                        <th className="px-3 py-2.5">Nama Tool</th>
+                        <th className="px-3 py-2.5">Peran</th>
+                        <th className="px-3 py-2.5 text-right w-28">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {tools.map((t) => (
+                        <tr key={t.id} className="hover:bg-surface-container-low/50">
+                          <td className="px-3 py-2.5 font-mono text-secondary">{t.sort_order}</td>
+                          <td className="px-3 py-2.5 font-mono text-secondary">{t.category}</td>
+                          <td className="px-3 py-2.5 font-medium text-primary">{t.name}</td>
+                          <td className="px-3 py-2.5 text-on-surface-variant">{t.role_id}</td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-3">
+                            <button type="button" onClick={() => setModalState({ table: 'tools', item: { ...t } })} className="text-primary hover:underline">Edit</button>
+                            <button type="button" onClick={async () => { if (await apiCall({ table: 'tools', action: 'delete', id: t.id })) { setTools((prev) => prev.filter((x) => x.id !== t.id)); showToast('Tool dihapus.'); } }} className="text-error hover:underline">Hapus</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {tools.map((t) => (
+                    <div
+                      key={t.id}
+                      className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <span className="font-mono text-mono-sm text-secondary">{t.category}</span>
+                        <h3 className="mt-1 font-headline text-headline-sm text-primary">{t.name}</h3>
+                        <p className="text-body-md text-on-surface-variant">{t.role_id}</p>
+                      </div>
+                      <div className="flex items-center gap-3 pt-2 border-t border-outline-variant">
+                        <button
+                          type="button"
+                          onClick={() => setModalState({ table: 'tools', item: { ...t } })}
+                          className="text-label-md text-primary hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await apiCall({ table: 'tools', action: 'delete', id: t.id })) {
+                              setTools((prev) => prev.filter((x) => x.id !== t.id));
+                              showToast('Tool dihapus.');
+                            }
+                          }}
+                          className="text-label-md text-error hover:underline"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
           {/* VIEW: CONTACT */}
           {view === 'contact' && (
             <div className="flex flex-col gap-4">
-              <button
-                type="button"
-                onClick={() =>
-                  setModalState({
-                    table: 'contacts',
-                    item: {
-                      type: 'whatsapp',
-                      label: '',
-                      url: '',
-                      sort_order: contacts.length + 1,
-                      is_published: true,
-                    },
-                  })
-                }
-                className="btn-metallic self-start rounded-full px-5 py-2 text-label-md"
-              >
-                + Tambah Kontak
-              </button>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {contacts.map((c) => (
-                  <div
-                    key={c.id}
-                    className="rounded-lg border border-outline-variant bg-surface p-4 flex items-center justify-between gap-3"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalState({
+                      table: 'contacts',
+                      item: {
+                        type: 'whatsapp',
+                        label: '',
+                        url: '',
+                        sort_order: contacts.length + 1,
+                        is_published: true,
+                      },
+                    })
+                  }
+                  className="btn-metallic rounded-full px-5 py-2 text-label-md"
+                >
+                  + Tambah Kontak
+                </button>
+                <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setListMode('grid')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
                   >
-                    <div className="min-w-0">
-                      <span className="font-mono text-mono-sm uppercase text-secondary">{c.type}</span>
-                      <h3 className="font-headline text-headline-sm text-primary truncate">{c.label}</h3>
-                      <p className="text-body-md text-on-surface-variant truncate">{c.url}</p>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setModalState({ table: 'contacts', item: { ...c } })}
-                        className="text-label-md text-primary hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (await apiCall({ table: 'contacts', action: 'delete', id: c.id })) {
-                            setContacts((prev) => prev.filter((x) => x.id !== c.id));
-                            showToast('Kontak dihapus.');
-                          }
-                        }}
-                        className="text-label-md text-error hover:underline"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                    Kartu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setListMode('detail')}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    List Detail
+                  </button>
+                </div>
               </div>
+
+              {listMode === 'detail' ? (
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-outline-variant bg-surface-container-low font-mono text-[11px] text-secondary">
+                      <tr>
+                        <th className="px-3 py-2.5 w-12">#</th>
+                        <th className="px-3 py-2.5 w-24">Saluran</th>
+                        <th className="px-3 py-2.5">Label Tampil</th>
+                        <th className="px-3 py-2.5">URL Tujuan</th>
+                        <th className="px-3 py-2.5 text-right w-28">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {contacts.map((c) => (
+                        <tr key={c.id} className="hover:bg-surface-container-low/50">
+                          <td className="px-3 py-2.5 font-mono text-secondary">{c.sort_order}</td>
+                          <td className="px-3 py-2.5 font-mono uppercase text-secondary">{c.type}</td>
+                          <td className="px-3 py-2.5 font-medium text-primary">{c.label}</td>
+                          <td className="px-3 py-2.5 font-mono text-on-surface-variant max-w-md truncate">{c.url}</td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-3">
+                            <button type="button" onClick={() => setModalState({ table: 'contacts', item: { ...c } })} className="text-primary hover:underline">Edit</button>
+                            <button type="button" onClick={async () => { if (await apiCall({ table: 'contacts', action: 'delete', id: c.id })) { setContacts((prev) => prev.filter((x) => x.id !== c.id)); showToast('Kontak dihapus.'); } }} className="text-error hover:underline">Hapus</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {contacts.map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-lg border border-outline-variant bg-surface p-4 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono text-mono-sm uppercase text-secondary">{c.type}</span>
+                        <h3 className="font-headline text-headline-sm text-primary truncate">{c.label}</h3>
+                        <p className="text-body-md text-on-surface-variant truncate">{c.url}</p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setModalState({ table: 'contacts', item: { ...c } })}
+                          className="text-label-md text-primary hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await apiCall({ table: 'contacts', action: 'delete', id: c.id })) {
+                              setContacts((prev) => prev.filter((x) => x.id !== c.id));
+                              showToast('Kontak dihapus.');
+                            }
+                          }}
+                          className="text-label-md text-error hover:underline"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -1842,100 +2117,220 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
             </div>
           )}
 
-          {/* VIEW: MEDIA */}
-          {view === 'media' && (
-            <div className="flex flex-col gap-gutter-lg">
-              <div className="rounded-lg border border-outline-variant bg-surface p-gutter-lg flex flex-col gap-4">
-                <h2 className="font-headline text-headline-sm text-primary">Unggah Foto Baru (JPG, PNG, WebP)</h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* VIEW: MEDIA (Compact Upload + Windows File Explorer Views) */}
+          {view === 'media' && (() => {
+            const q = mediaSearch.trim().toLowerCase();
+            const filteredMedia = media
+              .filter((m) =>
+                !q ||
+                m.path.toLowerCase().includes(q) ||
+                (m.alt_id ?? '').toLowerCase().includes(q) ||
+                (m.alt_en ?? '').toLowerCase().includes(q)
+              )
+              .slice()
+              .sort((a, b) => {
+                if (mediaSort === 'oldest') return a.created_at.localeCompare(b.created_at);
+                if (mediaSort === 'name_asc') return a.path.localeCompare(b.path);
+                if (mediaSort === 'name_desc') return b.path.localeCompare(a.path);
+                return b.created_at.localeCompare(a.created_at);
+              });
+
+            return (
+              <div className="flex flex-col gap-3">
+                {/* Compact Single-Row Upload Bar */}
+                <div className="rounded-lg border border-outline-variant bg-surface px-3 py-2 flex flex-wrap items-center gap-2">
                   <input
                     type="text"
-                    placeholder="Alt Text (ID)"
+                    placeholder="Alt (ID)"
                     value={uploadAltId}
                     onChange={(e) => {
                       const val = e.target.value;
                       setUploadAltId(val);
                       scheduleAutoTranslate('media-alt', val, 'id', 'en', (t) => setUploadAltEn(t));
                     }}
-                    className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary"
+                    className="min-w-[130px] flex-1 rounded border border-outline-variant bg-surface-container-low px-2.5 py-1.5 text-xs text-primary"
                   />
                   <input
                     type="text"
-                    placeholder="Alt Text (EN)"
+                    placeholder="Alt (EN)"
                     value={uploadAltEn}
                     onChange={(e) => {
                       const val = e.target.value;
                       setUploadAltEn(val);
                       scheduleAutoTranslate('media-alt', val, 'en', 'id', (t) => setUploadAltId(t));
                     }}
-                    className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary"
+                    className="min-w-[130px] flex-1 rounded border border-outline-variant bg-surface-container-low px-2.5 py-1.5 text-xs text-primary"
                   />
-                  <label className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-3.5 py-2 hover:border-primary transition-colors">
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <span className="material-symbols-outlined text-lg text-on-surface-variant group-hover:text-primary transition-colors" aria-hidden="true">
-                        upload_file
-                      </span>
-                      <span className="truncate font-mono text-[11px] text-on-surface-variant group-hover:text-primary">
-                        Pilih Foto (JPG, PNG, WebP)
-                      </span>
-                    </span>
-                    <span className="shrink-0 rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant group-hover:border-primary">
-                      Browse
-                    </span>
+                  <label className="btn-metallic cursor-pointer inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-[11px] shrink-0">
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">upload_file</span>
+                    <span>+ Unggah Foto</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) handleUploadFile(file, 'image');
+                        e.target.value = '';
                       }}
                       className="sr-only"
                     />
                   </label>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {media.map((m) => (
-                  <div
-                    key={m.id}
-                    className="rounded-lg border border-outline-variant bg-surface overflow-hidden flex flex-col"
-                  >
-                    <div className="aspect-video bg-surface-container-lowest flex items-center justify-center overflow-hidden border-b border-outline-variant">
-                      <img src={m.url} alt={m.alt_id ?? m.path} className="h-full w-full object-contain" />
-                    </div>
-                    <div className="p-3 flex items-center justify-between gap-2">
-                      <span className="font-mono text-mono-sm text-primary truncate">{m.path}</span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(m.url);
-                            showToast('URL disalin.');
-                          }}
-                          className="text-label-md text-primary hover:underline"
-                        >
-                          Salin URL
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (await apiCall({ table: 'media', action: 'delete', id: m.id })) {
-                              setMedia((prev) => prev.filter((x) => x.id !== m.id));
-                              showToast('Media dihapus.');
-                            }
-                          }}
-                          className="text-label-md text-error hover:underline"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    </div>
+                {/* Windows File Explorer Style Toolbar */}
+                <div className="rounded-lg border border-outline-variant bg-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="search"
+                      placeholder="Cari file..."
+                      value={mediaSearch}
+                      onChange={(e) => setMediaSearch(e.target.value)}
+                      className="w-44 rounded border border-outline-variant bg-surface-container-low px-2.5 py-1 text-xs text-primary"
+                    />
+                    <select
+                      value={mediaSort}
+                      onChange={(e) => setMediaSort(e.target.value as typeof mediaSort)}
+                      aria-label="Urutkan media"
+                      className="rounded border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-[11px] text-primary"
+                    >
+                      <option value="newest">Terbaru</option>
+                      <option value="oldest">Terlama</option>
+                      <option value="name_asc">Nama (A–Z)</option>
+                      <option value="name_desc">Nama (Z–A)</option>
+                    </select>
+                    <span className="font-mono text-[11px] text-secondary">
+                      {filteredMedia.length} item
+                    </span>
                   </div>
-                ))}
+
+                  <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-0.5">
+                    {(
+                      [
+                        { id: 'xl', label: 'Extra Large' },
+                        { id: 'medium', label: 'Medium' },
+                        { id: 'list', label: 'List' },
+                        { id: 'details', label: 'Details' },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMediaViewMode(m.id)}
+                        className={`rounded-full px-2.5 py-1 font-mono text-[10px] transition-colors ${
+                          mediaViewMode === m.id
+                            ? 'bg-primary text-on-primary font-semibold'
+                            : 'text-on-surface-variant hover:text-primary'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Explorer Views */}
+                {mediaViewMode === 'details' ? (
+                  <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-outline-variant bg-surface-container-low font-mono text-[11px] text-secondary">
+                        <tr>
+                          <th className="px-3 py-2 w-16">Preview</th>
+                          <th className="px-3 py-2">Nama File</th>
+                          <th className="px-3 py-2">Alt Text (ID / EN)</th>
+                          <th className="px-3 py-2 w-28">Tanggal</th>
+                          <th className="px-3 py-2 text-right w-32">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant">
+                        {filteredMedia.map((m) => (
+                          <tr key={m.id} className="hover:bg-surface-container-low/50">
+                            <td className="px-3 py-1.5">
+                              <img src={m.url} alt={m.alt_id ?? m.path} className="h-8 w-12 rounded border border-outline-variant object-cover bg-surface-container-lowest" />
+                            </td>
+                            <td className="px-3 py-1.5 font-mono text-primary max-w-[220px] truncate">{m.path.split('/').pop() || m.path}</td>
+                            <td className="px-3 py-1.5 text-on-surface-variant max-w-[260px] truncate">
+                              {m.alt_id || '-'} / {m.alt_en || '-'}
+                            </td>
+                            <td className="px-3 py-1.5 font-mono text-secondary">
+                              {String(m.created_at).slice(0, 10)}
+                            </td>
+                            <td className="px-3 py-1.5 text-right whitespace-nowrap space-x-3">
+                              <button type="button" onClick={() => { navigator.clipboard.writeText(m.url); showToast('URL disalin.'); }} className="text-primary hover:underline">Salin URL</button>
+                              <button type="button" onClick={async () => { if (await apiCall({ table: 'media', action: 'delete', id: m.id })) { setMedia((prev) => prev.filter((x) => x.id !== m.id)); showToast('Media dihapus.'); } }} className="text-error hover:underline">Hapus</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : mediaViewMode === 'list' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {filteredMedia.map((m) => (
+                      <div
+                        key={m.id}
+                        className="rounded-md border border-outline-variant bg-surface px-2.5 py-2 flex items-center justify-between gap-2 hover:border-primary/60"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img src={m.url} alt={m.alt_id ?? m.path} className="h-7 w-10 shrink-0 rounded border border-outline-variant object-cover bg-surface-container-lowest" />
+                          <span className="font-mono text-[11px] text-primary truncate">{m.path.split('/').pop() || m.path}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 text-[11px]">
+                          <button type="button" onClick={() => { navigator.clipboard.writeText(m.url); showToast('URL disalin.'); }} className="text-primary hover:underline">Salin</button>
+                          <button type="button" onClick={async () => { if (await apiCall({ table: 'media', action: 'delete', id: m.id })) { setMedia((prev) => prev.filter((x) => x.id !== m.id)); showToast('Media dihapus.'); } }} className="text-error hover:underline">Hapus</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className={`grid gap-3 ${
+                      mediaViewMode === 'xl'
+                        ? 'grid-cols-1 sm:grid-cols-2'
+                        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+                    }`}
+                  >
+                    {filteredMedia.map((m) => (
+                      <div
+                        key={m.id}
+                        className="rounded-lg border border-outline-variant bg-surface overflow-hidden flex flex-col"
+                      >
+                        <div className="aspect-video bg-surface-container-lowest flex items-center justify-center overflow-hidden border-b border-outline-variant">
+                          <img src={m.url} alt={m.alt_id ?? m.path} className="h-full w-full object-contain" />
+                        </div>
+                        <div className="p-2.5 flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] text-primary truncate">{m.path.split('/').pop() || m.path}</span>
+                          <div className="flex items-center gap-2 shrink-0 text-xs">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(m.url);
+                                showToast('URL disalin.');
+                              }}
+                              className="text-primary hover:underline"
+                            >
+                              Salin URL
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (await apiCall({ table: 'media', action: 'delete', id: m.id })) {
+                                  setMedia((prev) => prev.filter((x) => x.id !== m.id));
+                                  showToast('Media dihapus.');
+                                }
+                              }}
+                              className="text-error hover:underline"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* VIEW: SETTINGS */}
           {view === 'settings' && (
