@@ -292,6 +292,14 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
   const translateTimersRef = useRef<Record<string, number>>({});
   const lastRowResultRef = useRef<unknown>(null);
 
+  // Website / HTML 16:9 thumbnail cropper state
+  const [webThumbOpen, setWebThumbOpen] = useState(false);
+  const [webThumbSrc, setWebThumbSrc] = useState<string | null>(null);
+  const [webThumbLoading, setWebThumbLoading] = useState(false);
+  const [webThumbError, setWebThumbError] = useState<string | null>(null);
+  const [webThumbY, setWebThumbY] = useState(0);
+  const webThumbImgRef = useRef<HTMLImageElement | null>(null);
+
   useEffect(() => {
     setHero(initialData.hero);
     setAbout(initialData.about);
@@ -2207,11 +2215,50 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
 
               return (
               <div className="border-t border-outline-variant pt-4 flex flex-col gap-3">
-                {/* 1. Thumbnail 16:9 Image Upload + Replace/Delete + Pick Existing */}
+                {/* 1. Thumbnail 16:9 Image Upload + Replace/Delete + Pick Existing + Capture from Website/HTML */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-mono-sm text-secondary">
-                    Upload Thumbnail Kartu 16:9 (JPG, PNG, WebP)
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-mono-sm text-secondary">
+                      Upload Thumbnail Kartu 16:9 (JPG, PNG, WebP)
+                    </span>
+                    {(hasHtmlFile || hasLiveDemoUrl) && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const sourceUrl = hasHtmlFile
+                            ? String(modalState.item!.preview_file_url)
+                            : liveDemoUrl;
+                          setWebThumbOpen(true);
+                          setWebThumbLoading(true);
+                          setWebThumbError(null);
+                          setWebThumbY(0);
+                          setWebThumbSrc(null);
+                          try {
+                            const res = await fetch(
+                              `/api/admin/website-thumbnail?url=${encodeURIComponent(sourceUrl)}`
+                            );
+                            if (!res.ok) {
+                              const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+                              setWebThumbError(
+                                errJson.error || 'Gagal memuat cuplikan halaman. Anda tetap bisa upload manual.'
+                              );
+                              return;
+                            }
+                            const blob = await res.blob();
+                            const objectUrl = URL.createObjectURL(blob);
+                            setWebThumbSrc(objectUrl);
+                          } catch {
+                            setWebThumbError('Koneksi gagal saat mengambil cuplikan halaman.');
+                          } finally {
+                            setWebThumbLoading(false);
+                          }
+                        }}
+                        className="rounded-full border border-primary/40 bg-primary/10 px-3 py-0.5 font-mono text-[10px] uppercase text-primary hover:bg-primary/20"
+                      >
+                        Pilih Bagian Website / HTML
+                      </button>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-3 py-2">
                     <div className="flex items-center gap-3 min-w-0">
                       {hasCardThumb ? (
@@ -2270,6 +2317,105 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                       )}
                     </div>
                   </div>
+                  {webThumbOpen && (
+                    <div className="rounded-lg border border-outline-variant bg-surface-container-lowest p-3 flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] text-primary">
+                          Pilih Bagian Website untuk Thumbnail 16:9
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (webThumbSrc) URL.revokeObjectURL(webThumbSrc);
+                            setWebThumbSrc(null);
+                            setWebThumbOpen(false);
+                          }}
+                          className="font-mono text-[10px] text-on-surface-variant hover:text-primary"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                      {webThumbLoading && (
+                        <div className="aspect-video w-full rounded border border-outline-variant bg-surface-container-low flex items-center justify-center font-mono text-xs text-on-surface-variant">
+                          Mengambil tampilan website...
+                        </div>
+                      )}
+                      {webThumbError && (
+                        <div className="rounded border border-error/40 bg-error/10 p-3 text-xs text-error">
+                          {webThumbError}
+                        </div>
+                      )}
+                      {webThumbSrc && !webThumbLoading && (
+                        <>
+                          <div className="aspect-video w-full overflow-hidden rounded border border-primary/50 bg-black relative">
+                            <img
+                              ref={webThumbImgRef}
+                              src={webThumbSrc}
+                              alt="Preview crop website"
+                              style={{ objectPosition: `50% ${webThumbY}%` }}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="font-mono text-[10px] text-on-surface-variant shrink-0">
+                              Geser Posisi:
+                            </span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={webThumbY}
+                              onChange={(e) => setWebThumbY(Number(e.target.value))}
+                              className="flex-1 accent-white"
+                            />
+                            <span className="font-mono text-[10px] text-primary w-8 text-right">
+                              {webThumbY}%
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={async () => {
+                              const img = webThumbImgRef.current;
+                              if (!img || !img.naturalWidth || !img.naturalHeight) return;
+                              const canvas = document.createElement('canvas');
+                              canvas.width = 1280;
+                              canvas.height = 720;
+                              const ctx = canvas.getContext('2d');
+                              if (!ctx) return;
+                              const srcW = img.naturalWidth;
+                              const srcH = Math.min(img.naturalHeight, Math.round((srcW * 9) / 16));
+                              const maxOffset = Math.max(0, img.naturalHeight - srcH);
+                              const srcY = Math.round((maxOffset * webThumbY) / 100);
+                              ctx.drawImage(img, 0, srcY, srcW, srcH, 0, 0, 1280, 720);
+                              canvas.toBlob(
+                                async (blob) => {
+                                  if (!blob) return;
+                                  const file = new File([blob], `website-thumb-${Date.now()}.png`, {
+                                    type: 'image/png',
+                                  });
+                                  await handleUploadFile(file, 'image', (url) => {
+                                    setModalState((prev) =>
+                                      prev && prev.item
+                                        ? { ...prev, item: { ...prev.item, image_url: url } }
+                                        : prev
+                                    );
+                                    URL.revokeObjectURL(webThumbSrc);
+                                    setWebThumbSrc(null);
+                                    setWebThumbOpen(false);
+                                  });
+                                },
+                                'image/png'
+                              );
+                            }}
+                            className="btn-metallic self-end rounded-full px-4 py-1.5 font-mono text-[11px]"
+                          >
+                            Gunakan Bagian Ini sebagai Thumbnail
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                   {uploadedImagePool.length > 0 && (
                     <select
                       value={hasCardThumb ? String(modalState.item.image_url) : ''}

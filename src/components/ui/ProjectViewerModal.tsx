@@ -17,22 +17,56 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
   const [slideIndex, setSlideIndex] = useState(0);
   const [slideDir, setSlideDir] = useState<'next' | 'prev'>('next');
   const [fetchedHtmlDoc, setFetchedHtmlDoc] = useState<string | null>(null);
+  const [activeMode, setActiveMode] = useState<'image' | 'html' | 'live'>('html');
+
+  const previewFileUrl = project?.preview_file_url?.trim() || '';
+  const liveDemoUrl = project?.demo_url?.trim() || '';
+  const images =
+    project?.preview_images && project.preview_images.length > 0
+      ? project.preview_images
+      : project?.image_url
+        ? [project.image_url]
+        : [];
+
+  const hasImageOption = images.length > 0;
+  const hasHtmlOption = Boolean(previewFileUrl);
+  const hasLiveOption = Boolean(liveDemoUrl);
+  const availableModesCount =
+    (hasImageOption ? 1 : 0) + (hasHtmlOption ? 1 : 0) + (hasLiveOption ? 1 : 0);
 
   useEffect(() => {
     setIframeKey(0);
     setSlideIndex(0);
     setSlideDir('next');
     setFetchedHtmlDoc(null);
-  }, [project?.id]);
+    if (!project) return;
+    if (project.preview_type === 'image' && hasImageOption) {
+      setActiveMode('image');
+    } else if (hasHtmlOption) {
+      setActiveMode('html');
+    } else if (hasLiveOption) {
+      setActiveMode('live');
+    } else if (hasImageOption) {
+      setActiveMode('image');
+    }
+  }, [project?.id, project?.preview_type, hasImageOption, hasHtmlOption, hasLiveOption]);
 
-  const previewFileUrl = project?.preview_file_url || '';
+  useEffect(() => {
+    if (!project) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [project, onClose]);
+
   const isUploadedHtml = Boolean(
     previewFileUrl &&
     (previewFileUrl.toLowerCase().includes('.html') || previewFileUrl.includes('/previews/'))
   );
 
   useEffect(() => {
-    if (!project || project.preview_type === 'image' || !isUploadedHtml) {
+    if (!project || activeMode !== 'html' || !isUploadedHtml) {
       setFetchedHtmlDoc(null);
       return;
     }
@@ -46,29 +80,14 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
     return () => {
       cancelled = true;
     };
-  }, [project, isUploadedHtml, previewFileUrl, iframeKey]);
-
-  useEffect(() => {
-    if (!project) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [project, onClose]);
+  }, [project, activeMode, isUploadedHtml, previewFileUrl, iframeKey]);
 
   if (!project) return null;
 
   const title = formatCleanTitle(pick(project, 'title', lang));
   const desc = pick(project, 'description', lang);
-  const previewSrc = project.preview_file_url || project.demo_url;
-  const images =
-    project.preview_images && project.preview_images.length > 0
-      ? project.preview_images
-      : project.image_url
-        ? [project.image_url]
-        : [];
-  const isImageMode = project.preview_type === 'image' && images.length > 0;
+  const isImageMode = activeMode === 'image' && hasImageOption;
+  const previewSrc = activeMode === 'live' ? liveDemoUrl : previewFileUrl || liveDemoUrl;
 
   return (
     <div
@@ -94,7 +113,69 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
             <p className="text-body-md text-on-surface-variant truncate">{desc}</p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {availableModesCount > 1 && (
+              <div
+                role="tablist"
+                aria-label="Mode pratinjau"
+                className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-0.5"
+              >
+                {hasImageOption && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeMode === 'image'}
+                    onClick={() => setActiveMode('image')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      activeMode === 'image'
+                        ? 'bg-primary text-on-primary font-semibold'
+                        : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      collections
+                    </span>
+                    <span>{lang === 'id' ? 'Gambar' : 'Images'}</span>
+                  </button>
+                )}
+                {hasHtmlOption && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeMode === 'html'}
+                    onClick={() => setActiveMode('html')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      activeMode === 'html'
+                        ? 'bg-primary text-on-primary font-semibold'
+                        : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      html
+                    </span>
+                    <span>HTML</span>
+                  </button>
+                )}
+                {hasLiveOption && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeMode === 'live'}
+                    onClick={() => setActiveMode('live')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
+                      activeMode === 'live'
+                        ? 'bg-primary text-on-primary font-semibold'
+                        : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      language
+                    </span>
+                    <span>{lang === 'id' ? 'Preview Web' : 'Live Web'}</span>
+                  </button>
+                )}
+              </div>
+            )}
             {project.code_url && (
               <a
                 href={project.code_url}
@@ -226,7 +307,7 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
             </div>
 
             {previewSrc ? (
-              isUploadedHtml && fetchedHtmlDoc ? (
+              activeMode === 'html' && isUploadedHtml && fetchedHtmlDoc ? (
                 <iframe
                   key={iframeKey}
                   srcDoc={fetchedHtmlDoc}
