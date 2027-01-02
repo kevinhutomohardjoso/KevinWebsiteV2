@@ -345,33 +345,35 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
             </div>
 
             {previewSrc ? (
-              activeMode === 'html' && isUploadedHtml && fetchedHtmlDoc ? (
-                <iframe
-                  key={iframeKey}
-                  srcDoc={`<style>*{scrollbar-width:thin !important;scrollbar-color:rgba(255,255,255,0.14) transparent !important}*::-webkit-scrollbar{width:3px !important;height:3px !important}*::-webkit-scrollbar-track{background:transparent !important}*::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14) !important;border-radius:9999px !important}*::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.28) !important}*::-webkit-scrollbar-button{display:none !important;width:0 !important;height:0 !important}</style>${fetchedHtmlDoc}`}
-                  title={title}
-                  sandbox="allow-scripts allow-same-origin allow-forms"
-                  style={{
-                    colorScheme: 'dark',
-                    scrollbarWidth: 'thin',
-                    scrollbarColor: 'rgba(255,255,255,0.14) transparent',
-                  }}
-                  className="h-full w-full flex-1 border-0 bg-surface-container-lowest"
-                />
-              ) : (
-                <iframe
-                  key={iframeKey}
-                  src={previewSrc}
-                  title={title}
-                  sandbox="allow-scripts allow-same-origin allow-forms"
-                  style={{
-                    colorScheme: 'dark',
-                    scrollbarWidth: 'thin',
-                    scrollbarColor: 'rgba(255,255,255,0.14) transparent',
-                  }}
-                  className="h-full w-full flex-1 border-0 bg-surface-container-lowest"
-                />
-              )
+              <div className="relative flex-1 overflow-hidden bg-surface-container-lowest">
+                {activeMode === 'html' && isUploadedHtml && fetchedHtmlDoc ? (
+                  <iframe
+                    key={iframeKey}
+                    srcDoc={`<style>*{scrollbar-width:thin !important;scrollbar-color:rgba(255,255,255,0.14) transparent !important}*::-webkit-scrollbar{width:3px !important;height:3px !important}*::-webkit-scrollbar-track{background:transparent !important}*::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14) !important;border-radius:9999px !important}*::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.28) !important}*::-webkit-scrollbar-button{display:none !important;width:0 !important;height:0 !important}</style>${fetchedHtmlDoc}`}
+                    title={title}
+                    sandbox="allow-scripts allow-same-origin allow-forms"
+                    style={{
+                      colorScheme: 'dark',
+                      scrollbarWidth: 'thin',
+                      scrollbarColor: 'rgba(255,255,255,0.14) transparent',
+                    }}
+                    className="h-full w-full border-0 bg-surface-container-lowest"
+                  />
+                ) : (
+                  <iframe
+                    key={iframeKey}
+                    src={previewSrc}
+                    title={title}
+                    sandbox="allow-scripts allow-same-origin allow-forms"
+                    style={{
+                      colorScheme: 'dark',
+                      scrollbarWidth: 'thin',
+                      scrollbarColor: 'rgba(255,255,255,0.14) transparent',
+                    }}
+                    className="h-full w-[calc(100%+17px)] border-0 bg-surface-container-lowest"
+                  />
+                )}
+              </div>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
                 <span className="material-symbols-outlined text-4xl text-on-surface-variant" aria-hidden="true">

@@ -286,13 +286,59 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
   } | null>(null);
   const [activeHelpKey, setActiveHelpKey] = useState<string | null>(null);
 
-  // Media upload & explorer state
+  // Media upload & explorer state (persisted in Supabase site_settings)
+  const initialUiPrefs = useMemo(() => {
+    try {
+      const raw = initialData.settings.admin_ui_prefs?.value_id;
+      if (raw) return JSON.parse(raw) as {
+        listMode?: 'grid' | 'detail';
+        mediaViewMode?: 'xl' | 'medium' | 'list' | 'details';
+        mediaSort?: 'newest' | 'oldest' | 'name_asc' | 'name_desc';
+      };
+    } catch {
+      // Ignore parse error
+    }
+    return {};
+  }, [initialData.settings]);
+
   const [uploadAltId, setUploadAltId] = useState('');
   const [uploadAltEn, setUploadAltEn] = useState('');
-  const [listMode, setListMode] = useState<'grid' | 'detail'>('grid');
-  const [mediaViewMode, setMediaViewMode] = useState<'xl' | 'medium' | 'list' | 'details'>('medium');
-  const [mediaSort, setMediaSort] = useState<'newest' | 'oldest' | 'name_asc' | 'name_desc'>('newest');
+  const [listMode, setListMode] = useState<'grid' | 'detail'>(initialUiPrefs.listMode ?? 'grid');
+  const [mediaViewMode, setMediaViewMode] = useState<'xl' | 'medium' | 'list' | 'details'>(
+    initialUiPrefs.mediaViewMode ?? 'medium'
+  );
+  const [mediaSort, setMediaSort] = useState<'newest' | 'oldest' | 'name_asc' | 'name_desc'>(
+    initialUiPrefs.mediaSort ?? 'newest'
+  );
   const [mediaSearch, setMediaSearch] = useState('');
+
+  const saveUiPrefs = (next: {
+    listMode?: 'grid' | 'detail';
+    mediaViewMode?: 'xl' | 'medium' | 'list' | 'details';
+    mediaSort?: 'newest' | 'oldest' | 'name_asc' | 'name_desc';
+  }) => {
+    const merged = {
+      listMode: next.listMode ?? listMode,
+      mediaViewMode: next.mediaViewMode ?? mediaViewMode,
+      mediaSort: next.mediaSort ?? mediaSort,
+    };
+    if (next.listMode) setListMode(next.listMode);
+    if (next.mediaViewMode) setMediaViewMode(next.mediaViewMode);
+    if (next.mediaSort) setMediaSort(next.mediaSort);
+    fetch('/api/admin/content', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        table: 'site_settings',
+        action: 'upsert',
+        data: {
+          key: 'admin_ui_prefs',
+          value_id: JSON.stringify(merged),
+          value_en: '',
+        },
+      }),
+    }).catch(() => {});
+  };
   const [translatingKeys, setTranslatingKeys] = useState<Record<string, boolean>>({});
   const translateTimersRef = useRef<Record<string, number>>({});
   const lastRowResultRef = useRef<unknown>(null);
@@ -1357,7 +1403,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
                   <button
                     type="button"
-                    onClick={() => setListMode('grid')}
+                    onClick={() => saveUiPrefs({ listMode: 'grid' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1366,7 +1412,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   </button>
                   <button
                     type="button"
-                    onClick={() => setListMode('detail')}
+                    onClick={() => saveUiPrefs({ listMode: 'detail' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1482,7 +1528,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
                   <button
                     type="button"
-                    onClick={() => setListMode('grid')}
+                    onClick={() => saveUiPrefs({ listMode: 'grid' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1491,7 +1537,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   </button>
                   <button
                     type="button"
-                    onClick={() => setListMode('detail')}
+                    onClick={() => saveUiPrefs({ listMode: 'detail' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1610,7 +1656,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
                   <button
                     type="button"
-                    onClick={() => setListMode('grid')}
+                    onClick={() => saveUiPrefs({ listMode: 'grid' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1619,7 +1665,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   </button>
                   <button
                     type="button"
-                    onClick={() => setListMode('detail')}
+                    onClick={() => saveUiPrefs({ listMode: 'detail' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1787,7 +1833,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
                   <button
                     type="button"
-                    onClick={() => setListMode('grid')}
+                    onClick={() => saveUiPrefs({ listMode: 'grid' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1796,7 +1842,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   </button>
                   <button
                     type="button"
-                    onClick={() => setListMode('detail')}
+                    onClick={() => saveUiPrefs({ listMode: 'detail' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1899,7 +1945,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 <div className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface p-0.5">
                   <button
                     type="button"
-                    onClick={() => setListMode('grid')}
+                    onClick={() => saveUiPrefs({ listMode: 'grid' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -1908,7 +1954,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   </button>
                   <button
                     type="button"
-                    onClick={() => setListMode('detail')}
+                    onClick={() => saveUiPrefs({ listMode: 'detail' })}
                     className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
                       listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
                     }`}
@@ -2189,7 +2235,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                     />
                     <select
                       value={mediaSort}
-                      onChange={(e) => setMediaSort(e.target.value as typeof mediaSort)}
+                      onChange={(e) => saveUiPrefs({ mediaSort: e.target.value as typeof mediaSort })}
                       aria-label="Urutkan media"
                       className="rounded border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-[11px] text-primary"
                     >
@@ -2215,7 +2261,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => setMediaViewMode(m.id)}
+                        onClick={() => saveUiPrefs({ mediaViewMode: m.id })}
                         className={`rounded-full px-2.5 py-1 font-mono text-[10px] transition-colors ${
                           mediaViewMode === m.id
                             ? 'bg-primary text-on-primary font-semibold'

@@ -95,19 +95,21 @@ export function FeedbackSection({ initialSummary }: FeedbackSectionProps) {
                 </span>
               </div>
               <div className="flex items-center gap-1" aria-label={labels.feedbackAvgLabel}>
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <span
-                    key={star}
-                    className={`material-symbols-outlined text-lg ${
-                      star <= Math.round(summary.avg_rating)
-                        ? 'text-primary'
-                        : 'text-outline-variant'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    star
-                  </span>
-                ))}
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const filled = star <= Math.round(summary.avg_rating);
+                  return (
+                    <span
+                      key={star}
+                      style={{ fontVariationSettings: `'FILL' ${filled ? 1 : 0}` }}
+                      className={`material-symbols-outlined text-lg ${
+                        filled ? 'text-[#F59E0B]' : 'text-outline-variant'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      star
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -124,23 +126,30 @@ export function FeedbackSection({ initialSummary }: FeedbackSectionProps) {
                   {labels.feedbackRatingLabel}
                 </span>
                 <div className="flex items-center gap-1" role="radiogroup" aria-label={labels.feedbackRatingLabel}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star)}
-                      aria-label={`${star} star`}
-                      className={`p-1 transition-colors ${
-                        star <= rating
-                          ? 'text-primary'
-                          : 'text-on-surface-variant hover:text-primary'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-                        star
-                      </span>
-                    </button>
-                  ))}
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const selected = star <= rating;
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setRating(star)}
+                        aria-label={`${star} star`}
+                        className={`p-1 transition-colors ${
+                          selected
+                            ? 'text-[#F59E0B]'
+                            : 'text-on-surface-variant hover:text-[#F59E0B]/80'
+                        }`}
+                      >
+                        <span
+                          style={{ fontVariationSettings: `'FILL' ${selected ? 1 : 0}` }}
+                          className="material-symbols-outlined text-2xl"
+                          aria-hidden="true"
+                        >
+                          star
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
