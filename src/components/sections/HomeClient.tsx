@@ -38,6 +38,75 @@ const PROJECT_ICONS: Record<string, string> = {
   'WEBSITE PERSONAL KEVIN': 'code',
 };
 
+function ProjectLiveThumbnail({
+  project,
+  position,
+  title,
+}: {
+  project: ProjectRow;
+  position: 'top' | 'center' | 'bottom';
+  title: string;
+}) {
+  const [htmlDoc, setHtmlDoc] = useState<string | null>(null);
+  const htmlUrl = project.preview_file_url?.trim() || '';
+  const liveUrl = project.demo_url?.trim() || '';
+  const isHtmlFile = Boolean(
+    htmlUrl && (htmlUrl.toLowerCase().includes('.html') || htmlUrl.includes('/previews/'))
+  );
+
+  useEffect(() => {
+    if (!isHtmlFile) {
+      setHtmlDoc(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(htmlUrl)
+      .then((r) => (r.ok ? r.text() : null))
+      .then((txt) => {
+        if (!cancelled && txt) setHtmlDoc(txt);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [htmlUrl, isHtmlFile]);
+
+  const offsetStyle: React.CSSProperties =
+    position === 'center'
+      ? { top: '-120%' }
+      : position === 'bottom'
+      ? { top: '-240%' }
+      : { top: '0%' };
+
+  const targetSrc = htmlUrl || liveUrl;
+  if (!targetSrc) return null;
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden bg-surface-container-lowest">
+      {isHtmlFile && htmlDoc ? (
+        <iframe
+          srcDoc={htmlDoc}
+          title={title}
+          tabIndex={-1}
+          sandbox="allow-scripts allow-same-origin"
+          style={offsetStyle}
+          className="pointer-events-none absolute left-0 h-[1000%] w-[400%] origin-top-left scale-[0.25] border-0 bg-white"
+        />
+      ) : (
+        <iframe
+          src={targetSrc}
+          title={title}
+          tabIndex={-1}
+          loading="lazy"
+          sandbox="allow-scripts allow-same-origin"
+          style={offsetStyle}
+          className="pointer-events-none absolute left-0 h-[1000%] w-[400%] origin-top-left scale-[0.25] border-0 bg-white"
+        />
+      )}
+    </div>
+  );
+}
+
 function formatPeriod(
   start: string | null,
   end: string | null,
@@ -883,17 +952,33 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                     className="sticky md:static shadow-lg md:shadow-none cursor-pointer w-full md:shrink-0 md:w-[255px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:border-primary md:hover:-translate-y-1 transition-all duration-200"
                   >
                     <div className="aspect-video w-full rounded-md bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center text-on-surface-variant relative">
-                      <span className="absolute top-2 left-2 font-mono text-mono-sm text-on-surface-variant border border-outline-variant bg-surface-container-low/90 px-2 py-0.5 rounded-sm uppercase">
+                      <span className="absolute top-2 left-2 z-10 font-mono text-mono-sm text-on-surface-variant border border-outline-variant bg-surface-container-low/90 px-2 py-0.5 rounded-sm uppercase">
                         {project.category}
                       </span>
                       {project.needs_confirmation && (
-                        <span className="absolute top-2 right-2 font-mono text-mono-sm text-on-surface-variant border border-outline-variant bg-surface-container-low px-2 py-0.5 rounded-sm">
+                        <span className="absolute top-2 right-2 z-10 font-mono text-mono-sm text-on-surface-variant border border-outline-variant bg-surface-container-low px-2 py-0.5 rounded-sm">
                           {lang === 'id' ? 'Perlu Konfirmasi' : 'Pending'}
                         </span>
                       )}
-                      {project.image_url || (project.preview_images && project.preview_images[0]) ? (
+                      {project.image_url?.startsWith('live-thumb:') &&
+                      (project.preview_file_url || project.demo_url) ? (
+                        <ProjectLiveThumbnail
+                          project={project}
+                          position={
+                            (project.image_url.split(':')[1] as 'top' | 'center' | 'bottom') ||
+                            'top'
+                          }
+                          title={title}
+                        />
+                      ) : project.image_url && !project.image_url.startsWith('live-thumb:') ? (
                         <img
-                          src={project.image_url || project.preview_images[0]}
+                          src={project.image_url}
+                          alt={pick(project, 'image_alt', lang) || title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : project.preview_images && project.preview_images[0] ? (
+                        <img
+                          src={project.preview_images[0]}
                           alt={pick(project, 'image_alt', lang) || title}
                           className="h-full w-full object-cover"
                         />
