@@ -180,6 +180,49 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
   const [activeProject, setActiveProject] = useState<ProjectRow | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [introDone, setIntroDone] = useState(() => hasShownIntro);
+  const [clientGithubRepos, setClientGithubRepos] = useState(() => data.githubRepos ?? []);
+
+  useEffect(() => {
+    if (data.githubRepos && data.githubRepos.length > 0) {
+      setClientGithubRepos(data.githubRepos);
+      return;
+    }
+    let cancelled = false;
+    fetch('https://api.github.com/users/kevinhutomohardjoso/repos?sort=updated&per_page=15', {
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then(
+        (
+          repos: Array<{
+            id: number;
+            name: string;
+            description: string | null;
+            html_url: string;
+            language: string | null;
+            fork?: boolean;
+            private?: boolean;
+          }>
+        ) => {
+          if (cancelled || !Array.isArray(repos)) return;
+          setClientGithubRepos(
+            repos
+              .filter((r) => !r.fork && !r.private)
+              .map((r) => ({
+                id: `gh-${r.id}`,
+                title: r.name,
+                description: r.description || `Repositori publik GitHub ${r.name}.`,
+                html_url: r.html_url,
+                language: r.language,
+              }))
+          );
+        }
+      )
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [data.githubRepos]);
 
   const servicesTrackRef = useInertiaWheelScrollX();
   const projectsTrackRef = useInertiaWheelScrollX();
@@ -457,7 +500,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         badge: p.category.toUpperCase(),
       }));
     const seen = new Set(dbRepos.map((r) => r.url.toLowerCase().replace(/\/+$/, '')));
-    const liveRepos = (data.githubRepos ?? [])
+    const liveRepos = clientGithubRepos
       .filter((gh) => !seen.has(gh.html_url.toLowerCase().replace(/\/+$/, '')))
       .map((gh) => ({
         id: gh.id,
@@ -467,7 +510,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         badge: (gh.language || 'REPO').toUpperCase(),
       }));
     return [...dbRepos, ...liveRepos];
-  }, [data.projects, data.githubRepos, lang]);
+  }, [data.projects, clientGithubRepos, lang]);
 
   const dataTools = useMemo(
     () => data.tools.filter((t) => t.category === 'data'),

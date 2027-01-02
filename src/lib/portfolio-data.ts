@@ -25,6 +25,8 @@ async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
   ) {
     return cachedGithubRepos.items;
   }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
   try {
     const res = await fetch(
       'https://api.github.com/users/kevinhutomohardjoso/repos?sort=updated&per_page=15',
@@ -33,8 +35,7 @@ async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
           Accept: 'application/vnd.github+json',
           'User-Agent': 'Portfolio-Kevin-V2',
         },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(2500),
+        signal: controller.signal,
       }
     );
     if (!res.ok) return cachedGithubRepos?.items ?? [];
@@ -61,6 +62,8 @@ async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
     return items;
   } catch {
     return cachedGithubRepos?.items ?? [];
+  } finally {
+    clearTimeout(timer);
   }
 }
 
