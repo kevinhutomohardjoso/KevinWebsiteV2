@@ -12,6 +12,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
   const { lang, setLang, theme, toggleTheme } = useThemeLang();
   const [hidden, setHidden] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   const indicatorRef = useRef<HTMLSpanElement | null>(null);
   const activeIdxRef = useRef(0);
@@ -50,13 +51,19 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
       const currentY = window.scrollY;
       if (currentY > 120 && currentY > lastY + 6) {
         setHidden(true);
+        setMobileMenuOpen(false);
+        document.documentElement.classList.add('header-hidden');
       } else if (currentY < lastY - 4 || currentY <= 40) {
         setHidden(false);
+        document.documentElement.classList.remove('header-hidden');
       }
       lastY = currentY;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.documentElement.classList.remove('header-hidden');
+    };
   }, []);
 
   return (
@@ -154,16 +161,16 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
           })}
         </nav>
 
-        {/* Right Controls: Theme Toggle + Language Switcher ID / EN */}
-        <div className="flex items-center gap-gutter-sm">
+        {/* Right Controls: Theme Toggle + Language Switcher ID / EN + Mobile Menu */}
+        <div className="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
           <button
             type="button"
             id="theme-toggle"
             onClick={(e) => toggleTheme(e)}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant text-primary inline-flex items-center justify-center hover:border-outline transition-colors"
+            className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-surface-container-low border border-outline-variant text-primary inline-flex items-center justify-center hover:border-outline transition-colors"
           >
-            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+            <span className="material-symbols-outlined text-base md:text-lg" aria-hidden="true">
               {theme === 'dark' ? 'light_mode' : 'dark_mode'}
             </span>
           </button>
@@ -171,12 +178,12 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
           <div
             role="group"
             aria-label="Pilih bahasa"
-            className="flex items-center gap-1 p-1 rounded-full bg-surface-container-low border border-outline-variant"
+            className="flex items-center gap-0.5 md:gap-1 p-0.5 md:p-1 rounded-full bg-surface-container-low border border-outline-variant"
           >
             <button
               type="button"
               onClick={() => setLang('id')}
-              className={`px-3 py-1 rounded-full font-mono text-mono-sm transition-colors duration-state-change ${
+              className={`px-2 md:px-3 py-1 rounded-full font-mono text-mono-sm transition-colors duration-state-change ${
                 lang === 'id'
                   ? 'bg-primary text-on-primary font-semibold'
                   : 'text-on-surface-variant hover:text-primary'
@@ -187,7 +194,7 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
             <button
               type="button"
               onClick={() => setLang('en')}
-              className={`px-3 py-1 rounded-full font-mono text-mono-sm transition-colors duration-state-change ${
+              className={`px-2 md:px-3 py-1 rounded-full font-mono text-mono-sm transition-colors duration-state-change ${
                 lang === 'en'
                   ? 'bg-primary text-on-primary font-semibold'
                   : 'text-on-surface-variant hover:text-primary'
@@ -196,8 +203,58 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
               EN
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-menu"
+            aria-label="Menu"
+            className="md:hidden w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant inline-flex items-center justify-center text-primary"
+          >
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+              {mobileMenuOpen ? 'close' : 'menu'}
+            </span>
+          </button>
         </div>
       </div>
+
+      {/* Collapsible Mobile Menu */}
+      {mobileMenuOpen && (
+        <nav
+          id="mobile-menu"
+          aria-label="Navigasi Mobile"
+          className="md:hidden pt-3 pb-2 flex flex-col gap-1 border-t border-outline-variant mt-3"
+        >
+          {[
+            { href: variant === 'home' ? '#services' : '/#services', label: labels.navServices, isRoute: variant !== 'home' },
+            { href: variant === 'home' ? '#projects' : '/#projects', label: labels.navProjects, isRoute: variant !== 'home' },
+            { href: variant === 'home' ? '#experience' : '/#experience', label: labels.navExperience, isRoute: variant !== 'home' },
+            { href: '/about', label: labels.navAbout, isRoute: true },
+            { href: variant === 'home' ? '#contact' : '/#contact', label: labels.navContact, isRoute: variant !== 'home' },
+          ].map((item) =>
+            item.isRoute ? (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-md text-label-md text-on-surface hover:bg-surface-container-low"
+              >
+                {item.label}
+              </Link>
+            ) : (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-md text-label-md text-on-surface hover:bg-surface-container-low"
+              >
+                {item.label}
+              </a>
+            )
+          )}
+        </nav>
+      )}
     </header>
   );
 }

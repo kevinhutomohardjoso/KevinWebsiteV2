@@ -226,31 +226,65 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
       }
     }
 
-    // 3. Experience Sticky Stacking
-    const stackCards = Array.from(document.querySelectorAll<HTMLElement>('[data-stack-card]'));
+    // 3. Sticky Stacking (Mobile: Services, Projects, Experience + sticky headers; Desktop: Experience)
+    const stackHeaders = Array.from(document.querySelectorAll<HTMLElement>('[data-stack-header]'));
+    const stackGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-stack-group]'));
     const updateStack = () => {
-      if (prefersReduced || window.innerWidth < 768) {
-        stackCards.forEach((c) => {
-          c.style.transform = '';
+      const isMobile = window.innerWidth < 768;
+      if (isMobile) {
+        const headerHidden = document.documentElement.classList.contains('header-hidden');
+        const headerOffset = headerHidden ? 0 : 56;
+        stackHeaders.forEach((sh) => {
+          const rect = sh.getBoundingClientRect();
+          const section = sh.closest('section');
+          const secRect = section ? section.getBoundingClientRect() : null;
+          const inSection =
+            !secRect ||
+            (secRect.top <= headerOffset + 4 && secRect.bottom > headerOffset + rect.height + 24);
+          sh.classList.toggle('is-stuck', rect.top <= headerOffset + 4 && inSection);
+        });
+      } else {
+        stackHeaders.forEach((sh) => sh.classList.remove('is-stuck'));
+      }
+
+      if (prefersReduced) {
+        stackGroups.forEach((group) => {
+          group.querySelectorAll<HTMLElement>('[data-stack-card]').forEach((c) => {
+            c.style.transform = '';
+          });
         });
         return;
       }
-      stackCards.forEach((card, i) => {
-        const next = stackCards[i + 1];
-        if (!next) {
-          card.style.transform = 'scale(1)';
+
+      stackGroups.forEach((group) => {
+        const desktopOnly = group.dataset.stackDesktop === 'true';
+        const cards = Array.from(group.querySelectorAll<HTMLElement>('[data-stack-card]'));
+        if (!isMobile && !desktopOnly) {
+          cards.forEach((c) => {
+            c.style.transform = '';
+          });
           return;
         }
-        const cardRect = card.getBoundingClientRect();
-        const nextRect = next.getBoundingClientRect();
-        const stickyTop = parseFloat(getComputedStyle(card).top) || 96;
-        const overlap = Math.max(
-          0,
-          Math.min(1, (cardRect.bottom - nextRect.top) / Math.max(1, cardRect.height - 24))
-        );
-        const depth = cardRect.top <= stickyTop + 2 ? overlap : 0;
-        const scale = 1 - depth * 0.03;
-        card.style.transform = `scale(${scale.toFixed(4)})`;
+        cards.forEach((card, i) => {
+          const next = cards[i + 1];
+          if (!next) {
+            card.style.transform = 'scale(1)';
+            return;
+          }
+          const cardRect = card.getBoundingClientRect();
+          const nextRect = next.getBoundingClientRect();
+          const stickyTop = parseFloat(getComputedStyle(card).top) || (isMobile ? 120 : 96);
+          const overlap = Math.max(
+            0,
+            Math.min(
+              1,
+              (cardRect.bottom - nextRect.top) / Math.max(1, cardRect.height - (isMobile ? 20 : 24))
+            )
+          );
+          const depth = cardRect.top <= stickyTop + (isMobile ? 4 : 2) ? overlap : 0;
+          const scale = 1 - depth * (isMobile ? 0.035 : 0.03);
+          card.style.transform = `scale(${scale.toFixed(4)})`;
+        });
       });
     };
     window.addEventListener('scroll', updateStack, { passive: true });
@@ -461,7 +495,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
           <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg relative z-10">
             {/* Mobile Status Pill */}
             <div className="flex lg:hidden justify-center mb-3">
-              <div className="inline-flex items-center gap-2 font-mono text-mono-sm text-primary uppercase">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-primary uppercase">
                 <span className="w-2 h-2 rounded-full bg-status-open" aria-hidden="true" />
                 <span>{heroStatus}</span>
               </div>
@@ -603,7 +637,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         {/* SECTION 1: LAYANAN */}
         <section id="services" className="py-gutter-xl md:py-section border-b border-outline-variant">
           <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
-            <div className="sticky top-16 md:static z-20 bg-background/95 md:bg-transparent py-2 md:py-0 mb-gutter-lg md:mb-gutter-xl">
+            <div data-stack-header className="mb-gutter-lg md:mb-gutter-xl">
               <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
                 {labels.eyebrow}
               </span>
@@ -612,11 +646,12 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               </h2>
             </div>
 
-            {/* 4-column horizontal track on desktop, stacked on mobile */}
+            {/* 4-column horizontal track on desktop, sticky stacked on mobile */}
             <div
               ref={servicesTrackRef}
               data-wheel-scroll-x
-              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pb-3 items-stretch select-none"
+              data-stack-group
+              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pb-4 md:pb-3 items-stretch select-none"
             >
               {data.services.map((service, idx) => {
                 const icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
@@ -624,7 +659,9 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                 return (
                   <article
                     key={service.id}
-                    className="w-full md:shrink-0 md:w-[270px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md"
+                    data-stack-card
+                    style={{ '--stack-top': `${74 + idx * 10}px` } as React.CSSProperties}
+                    className="sticky md:static shadow-lg md:shadow-none w-full md:shrink-0 md:w-[270px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md"
                   >
                     <div className="flex flex-col gap-gutter-md">
                       <header className="flex items-center justify-between gap-gutter-sm">
@@ -710,7 +747,10 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         {/* SECTION 2: KARYA & REPOSITORI GITHUB */}
         <section id="projects" className="py-gutter-xl md:py-section border-b border-outline-variant">
           <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
-            <div className="sticky top-16 md:static z-20 bg-background/95 md:bg-transparent py-2 md:py-0 flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
+            <div
+              data-stack-header
+              className="flex flex-row items-end justify-between gap-2 md:gap-gutter-md mb-gutter-lg"
+            >
               <div>
                 <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
                   {labels.eyebrow}
@@ -754,16 +794,18 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
             <div
               ref={projectsTrackRef}
               data-wheel-scroll-x
-              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pb-3 items-stretch select-none"
+              data-stack-group
+              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pb-4 md:pb-3 items-stretch select-none"
             >
-              {filteredProjects.map((project) => {
+              {filteredProjects.map((project, idx) => {
                 const title = formatCleanTitle(pick(project, 'title', lang));
                 const icon = PROJECT_ICONS[title] || 'web';
                 return (
                   <article
                     key={project.id}
                     data-tilt-card
-                    data-reveal
+                    data-stack-card
+                    style={{ '--stack-top': `${74 + idx * 10}px` } as React.CSSProperties}
                     role="button"
                     tabIndex={0}
                     onClick={() => {
@@ -776,7 +818,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                         setActiveProject(project);
                       }
                     }}
-                    className="cursor-pointer w-full md:shrink-0 md:w-[255px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:border-primary transition-colors will-change-transform"
+                    className="sticky md:static shadow-lg md:shadow-none cursor-pointer w-full md:shrink-0 md:w-[255px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:border-primary transition-colors will-change-transform"
                   >
                     <div className="aspect-video w-full rounded-md bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center text-on-surface-variant relative">
                       <span className="absolute top-2 left-2 font-mono text-mono-sm text-on-surface-variant border border-outline-variant bg-surface-container-low/90 px-2 py-0.5 rounded-sm uppercase">
@@ -878,7 +920,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         {/* SECTION 3: PENGALAMAN (Stacked Cards) */}
         <section id="experience" className="py-gutter-xl md:py-section border-b border-outline-variant">
           <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-gutter-lg">
-            <div className="sticky top-16 md:static z-20 bg-background/95 md:bg-transparent py-2 md:py-0 mb-gutter-lg md:mb-gutter-xl">
+            <div data-stack-header className="mb-gutter-lg md:mb-gutter-xl">
               <span className="font-mono text-mono-sm text-on-surface-variant uppercase">
                 {labels.eyebrow}
               </span>
@@ -887,7 +929,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               </h2>
             </div>
 
-            <div className="flex flex-col gap-gutter-lg relative pb-8">
+            <div data-stack-group data-stack-desktop="true" className="flex flex-col gap-gutter-md md:gap-gutter-lg relative pb-8">
               {data.experiences.map((exp, idx) => {
                 const bullets = lang === 'id' ? exp.bullets_id : exp.bullets_en;
                 const stickyTopClass =
@@ -902,7 +944,8 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   <article
                     key={exp.id}
                     data-stack-card={idx}
-                    className={`md:sticky ${stickyTopClass} md:min-h-[280px] origin-top will-change-transform rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-start`}
+                    style={{ '--stack-top': `${74 + idx * 10}px` } as React.CSSProperties}
+                    className={`sticky ${stickyTopClass} shadow-lg md:shadow-none md:min-h-[280px] origin-top will-change-transform rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-start`}
                   >
                     <div className="md:col-span-4 flex items-start gap-gutter-md">
                       <span className="font-mono text-headline-md text-on-surface-variant">

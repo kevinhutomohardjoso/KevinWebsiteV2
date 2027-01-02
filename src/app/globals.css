@@ -130,10 +130,55 @@
   --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
+:root {
+  --header-offset: 56px;
+}
+html.header-hidden {
+  --header-offset: 0px;
+}
+
 body {
   background-color: #0E0E0E;
   color: #E5E2E1;
   font-family: var(--font-instrument-sans), sans-serif;
+}
+
+/* Mobile Sticky Stack Headers & Cards */
+@media (max-width: 767px) {
+  [data-stack-header] {
+    position: sticky;
+    top: var(--header-offset);
+    z-index: 30;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.5rem;
+    transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1), padding 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+  }
+  [data-stack-header].is-stuck {
+    background-color: rgba(14, 14, 14, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(49, 48, 48, 0.7);
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+  html.theme-light [data-stack-header].is-stuck {
+    background-color: rgba(244, 244, 243, 0.92);
+    border-bottom-color: #d6d3d1;
+  }
+  [data-stack-header].is-stuck h2 {
+    font-size: 1.375rem;
+    line-height: 1.15;
+    transition: font-size 0.25s ease;
+  }
+  [data-stack-card] {
+    top: calc(var(--header-offset) + var(--stack-top, 74px));
+    transition: transform 0.22s ease-out;
+    transform-origin: top center;
+    will-change: transform;
+  }
 }
 
 /* Light Mode Overrides (DESIGN.md) */
