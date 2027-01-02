@@ -82,7 +82,10 @@ function ProjectLiveThumbnail({
   if (!targetSrc) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden bg-surface-container-lowest">
+    <div
+      style={{ isolation: 'isolate', transform: 'translateZ(0)' }}
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-surface-container-lowest"
+    >
       {isHtmlFile && htmlDoc ? (
         <iframe
           srcDoc={`<style>*{scrollbar-width:none !important;-ms-overflow-style:none !important}*::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}html,body{overflow:hidden !important}</style>${htmlDoc}`}
@@ -344,6 +347,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
     // 3. Sticky Stacking (Mobile: Services, Projects, Experience + sticky headers; Desktop: Experience)
     const stackHeaders = Array.from(document.querySelectorAll<HTMLElement>('[data-stack-header]'));
     const stackGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-stack-group]'));
+    let stackRaf = 0;
     const updateStack = () => {
       const isMobile = window.innerWidth < 768;
       if (isMobile) {
@@ -383,27 +387,35 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
         cards.forEach((card, i) => {
           const next = cards[i + 1];
           if (!next) {
-            card.style.transform = 'scale(1)';
+            card.style.transform = 'translate3d(0,0,0) scale(1)';
             return;
           }
           const cardRect = card.getBoundingClientRect();
           const nextRect = next.getBoundingClientRect();
+          const cardHeight = card.offsetHeight || cardRect.height;
           const stickyTop = parseFloat(getComputedStyle(card).top) || (isMobile ? 120 : 96);
           const overlap = Math.max(
             0,
             Math.min(
               1,
-              (cardRect.bottom - nextRect.top) / Math.max(1, cardRect.height - (isMobile ? 20 : 24))
+              (cardRect.top + cardHeight - nextRect.top) / Math.max(1, cardHeight - (isMobile ? 20 : 24))
             )
           );
-          const depth = cardRect.top <= stickyTop + (isMobile ? 4 : 2) ? overlap : 0;
+          const depth = cardRect.top <= stickyTop + (isMobile ? 6 : 2) ? overlap : 0;
           const scale = 1 - depth * (isMobile ? 0.035 : 0.03);
-          card.style.transform = `scale(${scale.toFixed(4)})`;
+          card.style.transform = `translate3d(0,0,0) scale(${scale.toFixed(4)})`;
         });
       });
     };
-    window.addEventListener('scroll', updateStack, { passive: true });
-    window.addEventListener('resize', updateStack, { passive: true });
+    const scheduleStackUpdate = () => {
+      if (stackRaf) return;
+      stackRaf = requestAnimationFrame(() => {
+        stackRaf = 0;
+        updateStack();
+      });
+    };
+    window.addEventListener('scroll', scheduleStackUpdate, { passive: true });
+    window.addEventListener('resize', scheduleStackUpdate, { passive: true });
     updateStack();
 
     // 4. Staggered Scroll Reveal & Competency Accordion Slide
@@ -541,8 +553,9 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
     return () => {
       if (parallaxRaf) cancelAnimationFrame(parallaxRaf);
-      window.removeEventListener('scroll', updateStack);
-      window.removeEventListener('resize', updateStack);
+      if (stackRaf) cancelAnimationFrame(stackRaf);
+      window.removeEventListener('scroll', scheduleStackUpdate);
+      window.removeEventListener('resize', scheduleStackUpdate);
       window.removeEventListener('scroll', updateWordGlow);
       io?.disconnect();
       tiltCleanups.forEach((fn) => fn());
@@ -951,7 +964,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                         setActiveProject(project);
                       }
                     }}
-                    className="sticky md:static shadow-lg md:shadow-none cursor-pointer w-full md:shrink-0 md:w-[255px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:border-primary md:hover:-translate-y-1 transition-all duration-200"
+                    className="sticky md:static shadow-lg md:shadow-none cursor-pointer w-full md:shrink-0 md:w-[255px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:border-primary md:hover:-translate-y-1 transition-colors md:transition-all duration-200"
                   >
                     <div className="aspect-video w-full rounded-md bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center text-on-surface-variant relative">
                       <span className="absolute top-2 left-2 z-10 font-mono text-mono-sm text-on-surface-variant border border-outline-variant bg-surface-container-low/90 px-2 py-0.5 rounded-sm uppercase">
