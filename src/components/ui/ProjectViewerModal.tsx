@@ -21,12 +21,15 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
 
   const previewFileUrl = project?.preview_file_url?.trim() || '';
   const liveDemoUrl = project?.demo_url?.trim() || '';
-  const images =
+  const rawImages =
     project?.preview_images && project.preview_images.length > 0
       ? project.preview_images
-      : project?.image_url
+      : project?.image_url && !project.image_url.startsWith('live-thumb:')
         ? [project.image_url]
         : [];
+  const images = rawImages.filter((u) => Boolean(u && !u.startsWith('live-thumb:')));
+
+  const [imgError, setImgError] = useState(false);
 
   const hasImageOption = images.length > 0;
   const hasHtmlOption = Boolean(previewFileUrl);
@@ -38,6 +41,7 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
     setIframeKey(0);
     setSlideIndex(0);
     setSlideDir('next');
+    setImgError(false);
     setFetchedHtmlDoc(null);
     if (!project) return;
     if (project.preview_type === 'image' && hasImageOption) {
@@ -101,125 +105,158 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
       }}
     >
       <div className="flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container-low shadow-2xl">
-        {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 py-3">
-          <div className="min-w-0">
-            <h3
-              id="viewer-modal-title"
-              className="font-headline text-headline-sm text-primary truncate"
-            >
-              {title}
-            </h3>
-            <p className="text-body-md text-on-surface-variant truncate">{desc}</p>
+        {/* Top Bar — Close (X) always pinned top-right */}
+        <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface px-4 py-3">
+          <div className="flex flex-1 min-w-0 flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h3
+                id="viewer-modal-title"
+                className="font-headline text-headline-sm text-primary truncate"
+              >
+                {title}
+              </h3>
+              <p className="text-body-md text-on-surface-variant truncate">{desc}</p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {availableModesCount > 1 && (
+                <div
+                  role="tablist"
+                  aria-label="Mode pratinjau"
+                  className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-0.5"
+                >
+                  {hasImageOption && (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMode === 'image'}
+                      onClick={() => setActiveMode('image')}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${activeMode === 'image'
+                          ? 'bg-primary text-on-primary font-semibold'
+                          : 'text-on-surface-variant hover:text-primary'
+                        }`}
+                    >
+                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        collections
+                      </span>
+                      <span>{lang === 'id' ? 'Gambar' : 'Images'}</span>
+                    </button>
+                  )}
+                  {hasHtmlOption && (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMode === 'html'}
+                      onClick={() => setActiveMode('html')}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${activeMode === 'html'
+                          ? 'bg-primary text-on-primary font-semibold'
+                          : 'text-on-surface-variant hover:text-primary'
+                        }`}
+                    >
+                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        html
+                      </span>
+                      <span>HTML</span>
+                    </button>
+                  )}
+                  {hasLiveOption && (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMode === 'live'}
+                      onClick={() => setActiveMode('live')}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${activeMode === 'live'
+                          ? 'bg-primary text-on-primary font-semibold'
+                          : 'text-on-surface-variant hover:text-primary'
+                        }`}
+                    >
+                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        language
+                      </span>
+                      <span>{lang === 'id' ? 'Preview Web' : 'Live Web'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              {project.code_url && (
+                <a
+                  href={project.code_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-3 py-1 font-mono text-mono-sm text-primary hover:border-primary transition-colors"
+                >
+                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                    code
+                  </span>
+                  GitHub
+                </a>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            {availableModesCount > 1 && (
-              <div
-                role="tablist"
-                aria-label="Mode pratinjau"
-                className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-0.5"
-              >
-                {hasImageOption && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeMode === 'image'}
-                    onClick={() => setActiveMode('image')}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      activeMode === 'image'
-                        ? 'bg-primary text-on-primary font-semibold'
-                        : 'text-on-surface-variant hover:text-primary'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                      collections
-                    </span>
-                    <span>{lang === 'id' ? 'Gambar' : 'Images'}</span>
-                  </button>
-                )}
-                {hasHtmlOption && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeMode === 'html'}
-                    onClick={() => setActiveMode('html')}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      activeMode === 'html'
-                        ? 'bg-primary text-on-primary font-semibold'
-                        : 'text-on-surface-variant hover:text-primary'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                      html
-                    </span>
-                    <span>HTML</span>
-                  </button>
-                )}
-                {hasLiveOption && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeMode === 'live'}
-                    onClick={() => setActiveMode('live')}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      activeMode === 'live'
-                        ? 'bg-primary text-on-primary font-semibold'
-                        : 'text-on-surface-variant hover:text-primary'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                      language
-                    </span>
-                    <span>{lang === 'id' ? 'Preview Web' : 'Live Web'}</span>
-                  </button>
-                )}
-              </div>
-            )}
-            {project.code_url && (
-              <a
-                href={project.code_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-3 py-1.5 font-mono text-mono-sm text-primary hover:border-primary transition-colors"
-              >
-                <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                  code
-                </span>
-                GitHub
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={labels.viewerClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
-            >
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
-                close
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={labels.viewerClose}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
+          >
+            <span className="material-symbols-outlined text-sm" aria-hidden="true">
+              close
+            </span>
+          </button>
         </div>
 
         {/* Viewer Body */}
         {isImageMode ? (
           <div className="relative flex flex-1 min-h-0 flex-col bg-surface-container-lowest p-4 overflow-hidden">
             <div className="relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden">
-              <img
-                key={`${slideIndex}-${images[slideIndex]}`}
-                src={images[slideIndex]}
-                alt={`${title} (${slideIndex + 1}/${images.length})`}
-                className={`max-h-full max-w-full rounded-md object-contain border border-outline-variant ${
-                  slideDir === 'next' ? 'slide-transition-next' : 'slide-transition-prev'
-                }`}
-              />
+              {imgError || !images[slideIndex] ? (
+                <div className="flex max-w-md flex-col items-center justify-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low/80 px-6 py-8 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface-variant">
+                    <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                      hide_image
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-headline text-headline-sm text-primary">
+                      {lang === 'id' ? 'Belum ada gambar pratinjau' : 'No preview images yet'}
+                    </p>
+                    <p className="text-body-md text-on-surface-variant">
+                      {lang === 'id'
+                        ? 'Gambar slide belum diunggah atau gagal dimuat untuk proyek ini.'
+                        : 'Slide images have not been uploaded or failed to load for this project.'}
+                    </p>
+                  </div>
+                  {(hasLiveOption || hasHtmlOption) && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveMode(hasHtmlOption ? 'html' : 'live')}
+                      className="btn-metallic mt-1 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-mono-sm"
+                    >
+                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        language
+                      </span>
+                      <span>{lang === 'id' ? 'Buka Preview Web' : 'Open Web Preview'}</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <img
+                  key={`${slideIndex}-${images[slideIndex]}`}
+                  src={images[slideIndex]}
+                  alt={`${title} (${slideIndex + 1}/${images.length})`}
+                  onError={() => setImgError(true)}
+                  className={`max-h-full max-w-full rounded-md object-contain border border-outline-variant ${slideDir === 'next' ? 'slide-transition-next' : 'slide-transition-prev'
+                    }`}
+                />
+              )}
             </div>
             {images.length > 1 && (
               <div className="shrink-0 pt-3 flex items-center justify-center gap-4">
                 <button
                   type="button"
                   onClick={() => {
+                    setImgError(false);
                     setSlideDir('prev');
                     setSlideIndex((i) => (i - 1 + images.length) % images.length);
                   }}
@@ -236,13 +273,13 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
                       key={idx}
                       type="button"
                       onClick={() => {
+                        setImgError(false);
                         setSlideDir(idx >= slideIndex ? 'next' : 'prev');
                         setSlideIndex(idx);
                       }}
                       aria-label={`Slide ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        idx === slideIndex ? 'w-6 bg-primary' : 'w-2 bg-outline hover:bg-on-surface-variant'
-                      }`}
+                      className={`h-2 rounded-full transition-all duration-300 ${idx === slideIndex ? 'w-6 bg-primary' : 'w-2 bg-outline hover:bg-on-surface-variant'
+                        }`}
                     />
                   ))}
                 </div>
@@ -252,6 +289,7 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
                 <button
                   type="button"
                   onClick={() => {
+                    setImgError(false);
                     setSlideDir('next');
                     setSlideIndex((i) => (i + 1) % images.length);
                   }}
@@ -310,10 +348,11 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
               activeMode === 'html' && isUploadedHtml && fetchedHtmlDoc ? (
                 <iframe
                   key={iframeKey}
-                  srcDoc={fetchedHtmlDoc}
+                  srcDoc={`<style>*{scrollbar-width:none !important;-ms-overflow-style:none !important}*::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}</style>${fetchedHtmlDoc}`}
                   title={title}
                   sandbox="allow-scripts allow-same-origin allow-forms"
-                  className="h-full w-full flex-1 bg-white"
+                  style={{ colorScheme: 'dark' }}
+                  className="h-full w-full flex-1 border-0 bg-surface-container-lowest"
                 />
               ) : (
                 <iframe
@@ -321,7 +360,8 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
                   src={previewSrc}
                   title={title}
                   sandbox="allow-scripts allow-same-origin allow-forms"
-                  className="h-full w-full flex-1 bg-white"
+                  style={{ colorScheme: 'dark' }}
+                  className="h-full w-full flex-1 border-0 bg-surface-container-lowest"
                 />
               )
             ) : (
