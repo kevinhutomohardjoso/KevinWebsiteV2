@@ -337,7 +337,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
           value_en: '',
         },
       }),
-    }).catch(() => {});
+    }).catch(() => { });
   };
   const [translatingKeys, setTranslatingKeys] = useState<Record<string, boolean>>({});
   const translateTimersRef = useRef<Record<string, number>>({});
@@ -380,15 +380,55 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
     translateTimersRef.current[pairKey] = window.setTimeout(async () => {
       setTranslatingKeys((prev) => ({ ...prev, [pairKey]: true }));
       try {
+        let translated: string | null = null;
         const res = await fetch('/api/admin/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text, from, to }),
         });
-        if (!res.ok) return;
-        const json = (await res.json()) as { translatedText?: string };
-        if (json.translatedText) {
-          onTranslated(json.translatedText);
+        if (res.ok) {
+          const json = (await res.json()) as { translatedText?: string | null };
+          if (json.translatedText && json.translatedText.trim().toLowerCase() !== text.trim().toLowerCase()) {
+            translated = json.translatedText;
+          }
+        }
+        // Browser fallback directly to MyMemory if server worker IP was rate-limited
+        if (!translated) {
+          const lines = text.split('\n');
+          const outLines: string[] = [];
+          for (const line of lines) {
+            const t = line.trim();
+            if (!t) {
+              outLines.push(line);
+              continue;
+            }
+            const mmRes = await fetch(
+              `https://api.mymemory.translated.net/get?q=${encodeURIComponent(t)}&langpair=${from}|${to}`
+            );
+            if (mmRes.ok) {
+              const mmJson = (await mmRes.json()) as {
+                responseData?: { translatedText?: string };
+                responseStatus?: number;
+              };
+              const mmText = mmJson?.responseData?.translatedText?.trim();
+              if (
+                mmJson?.responseStatus === 200 &&
+                mmText &&
+                !mmText.toUpperCase().includes('MYMEMORY WARNING')
+              ) {
+                outLines.push(mmText);
+                continue;
+              }
+            }
+            outLines.push(line);
+          }
+          const joined = outLines.join('\n');
+          if (joined.trim().toLowerCase() !== text.trim().toLowerCase()) {
+            translated = joined;
+          }
+        }
+        if (translated) {
+          onTranslated(translated);
         }
       } catch {
         // Ignore silent translate network error
@@ -563,8 +603,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
             type="button"
             onClick={() => selectView('dashboard')}
             className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md font-label text-[13px] text-left transition-colors ${view === 'dashboard'
-                ? 'bg-surface-container text-primary font-semibold'
-                : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
+              ? 'bg-surface-container text-primary font-semibold'
+              : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
               }`}
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
@@ -598,8 +638,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                     type="button"
                     onClick={() => selectView(item.id)}
                     className={`w-full text-left py-1.5 px-2 rounded-sm text-[12.5px] transition-colors ${view === item.id
-                        ? 'bg-surface-container text-primary font-medium'
-                        : 'text-on-surface-variant hover:text-primary'
+                      ? 'bg-surface-container text-primary font-medium'
+                      : 'text-on-surface-variant hover:text-primary'
                       }`}
                   >
                     {getNavLabel(item.id, item.label)}
@@ -634,8 +674,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                     type="button"
                     onClick={() => selectView(item.id)}
                     className={`w-full flex items-center justify-between py-1.5 px-2 rounded-sm text-[12.5px] transition-colors ${view === item.id
-                        ? 'bg-surface-container text-primary font-medium'
-                        : 'text-on-surface-variant hover:text-primary'
+                      ? 'bg-surface-container text-primary font-medium'
+                      : 'text-on-surface-variant hover:text-primary'
                       }`}
                   >
                     <span>{item.label}</span>
@@ -654,8 +694,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
             type="button"
             onClick={() => selectView('media')}
             className={`mt-1.5 w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${view === 'media'
-                ? 'bg-surface-container text-primary font-semibold'
-                : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
+              ? 'bg-surface-container text-primary font-semibold'
+              : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
               }`}
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
@@ -668,8 +708,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
             type="button"
             onClick={() => selectView('settings')}
             className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${view === 'settings'
-                ? 'bg-surface-container text-primary font-semibold'
-                : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
+              ? 'bg-surface-container text-primary font-semibold'
+              : 'text-on-surface-variant hover:text-primary hover:bg-surface-container-low'
               }`}
           >
             <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
@@ -818,8 +858,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                       aria-selected={timeRange === tab.id}
                       onClick={() => setTimeRange(tab.id as typeof timeRange)}
                       className={`px-3 py-1 rounded-sm font-label text-xs transition-colors ${timeRange === tab.id
-                          ? 'bg-surface-container text-primary font-semibold'
-                          : 'text-on-surface-variant hover:text-primary'
+                        ? 'bg-surface-container text-primary font-semibold'
+                        : 'text-on-surface-variant hover:text-primary'
                         }`}
                     >
                       {tab.label}
@@ -1404,18 +1444,16 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'grid' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     Kartu
                   </button>
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'detail' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     List Detail
                   </button>
@@ -1529,18 +1567,16 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'grid' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     Kartu
                   </button>
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'detail' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     List Detail
                   </button>
@@ -1657,18 +1693,16 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'grid' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     Kartu
                   </button>
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'detail' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     List Detail
                   </button>
@@ -1834,18 +1868,16 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'grid' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     Kartu
                   </button>
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'detail' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     List Detail
                   </button>
@@ -1946,18 +1978,16 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'grid' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'grid' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     Kartu
                   </button>
                   <button
                     type="button"
                     onClick={() => saveUiPrefs({ listMode: 'detail' })}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${
-                      listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
-                    }`}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${listMode === 'detail' ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface-variant hover:text-primary'
+                      }`}
                   >
                     List Detail
                   </button>
@@ -2043,8 +2073,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                       type="button"
                       onClick={() => setFeedbackFilter(cat)}
                       className={`rounded-full px-4 py-1.5 font-mono text-mono-sm border ${feedbackFilter === cat
-                          ? 'bg-primary text-on-primary border-primary font-semibold'
-                          : 'border-outline-variant bg-surface text-on-surface-variant'
+                        ? 'bg-primary text-on-primary border-primary font-semibold'
+                        : 'border-outline-variant bg-surface text-on-surface-variant'
                         }`}
                     >
                       {cat}
@@ -2067,8 +2097,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                     <div
                       key={fb.id}
                       className={`rounded-lg border p-4 flex flex-col gap-2 ${fb.is_read
-                          ? 'border-outline-variant bg-surface'
-                          : 'border-primary/60 bg-surface-container-low'
+                        ? 'border-outline-variant bg-surface'
+                        : 'border-primary/60 bg-surface-container-low'
                         }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2262,11 +2292,10 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                         key={m.id}
                         type="button"
                         onClick={() => saveUiPrefs({ mediaViewMode: m.id })}
-                        className={`rounded-full px-2.5 py-1 font-mono text-[10px] transition-colors ${
-                          mediaViewMode === m.id
+                        className={`rounded-full px-2.5 py-1 font-mono text-[10px] transition-colors ${mediaViewMode === m.id
                             ? 'bg-primary text-on-primary font-semibold'
                             : 'text-on-surface-variant hover:text-primary'
-                        }`}
+                          }`}
                       >
                         {m.label}
                       </button>
@@ -2329,11 +2358,10 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   </div>
                 ) : (
                   <div
-                    className={`grid gap-3 ${
-                      mediaViewMode === 'xl'
+                    className={`grid gap-3 ${mediaViewMode === 'xl'
                         ? 'grid-cols-1 sm:grid-cols-2'
                         : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-                    }`}
+                      }`}
                   >
                     {filteredMedia.map((m) => (
                       <div
@@ -2503,8 +2531,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                     aria-label={`Keterangan ${label}`}
                     title="Lihat keterangan fungsi"
                     className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-mono transition-colors ${activeHelpKey === key
-                        ? 'border-primary bg-primary text-on-primary'
-                        : 'border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary'
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary'
                       }`}
                   >
                     ?
@@ -2859,8 +2887,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                                     )
                                   }
                                   className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase border transition-colors ${active
-                                      ? 'bg-primary text-on-primary border-primary font-semibold'
-                                      : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-primary'
+                                    ? 'bg-primary text-on-primary border-primary font-semibold'
+                                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-primary'
                                     }`}
                                 >
                                   {pos.label}
@@ -3292,8 +3320,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
             {/* Smooth Animated Side Help Panel triggered by "?" icon */}
             <div
               className={`transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] overflow-hidden shrink-0 ${activeHelpKey
-                  ? 'w-full lg:w-72 opacity-100 translate-x-0 scale-100'
-                  : 'w-0 h-0 lg:w-0 opacity-0 translate-x-4 scale-95 pointer-events-none'
+                ? 'w-full lg:w-72 opacity-100 translate-x-0 scale-100'
+                : 'w-0 h-0 lg:w-0 opacity-0 translate-x-4 scale-95 pointer-events-none'
                 }`}
             >
               {activeHelpKey && (
