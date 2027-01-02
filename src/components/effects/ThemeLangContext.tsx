@@ -15,6 +15,8 @@ interface ThemeLangContextValue {
   toggleTheme: (e?: React.MouseEvent<HTMLElement>) => void;
   introReplayKey: number;
   replayIntro: () => void;
+  hasShownIntro: boolean;
+  markIntroShown: () => void;
 }
 
 const ThemeLangContext = createContext<ThemeLangContextValue | null>(null);
@@ -23,7 +25,12 @@ export function ThemeLangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>('id');
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [introReplayKey, setIntroReplayKey] = useState(0);
+  const [hasShownIntro, setHasShownIntro] = useState(false);
   const scrambleCleanupRef = useRef<(() => void) | null>(null);
+
+  const markIntroShown = useCallback(() => {
+    setHasShownIntro(true);
+  }, []);
 
   const runScrambleDecode = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -236,7 +243,17 @@ export function ThemeLangProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeLangContext.Provider
-      value={{ lang, setLang, toggleLang, theme, toggleTheme, introReplayKey, replayIntro }}
+      value={{
+        lang,
+        setLang,
+        toggleLang,
+        theme,
+        toggleTheme,
+        introReplayKey,
+        replayIntro,
+        hasShownIntro,
+        markIntroShown,
+      }}
     >
       <div id="mouse-glow" aria-hidden="true" />
       {children}

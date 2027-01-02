@@ -1,34 +1,43 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { UI_LABELS } from '@/lib/i18n';
 import { useThemeLang } from './ThemeLangContext';
 
 export function WelcomeIntroOverlay({ onRevealed }: { onRevealed?: () => void }) {
-  const { lang, introReplayKey } = useThemeLang();
-  const [phase, setPhase] = useState<'idle' | 'playing' | 'done'>('idle');
+  const { lang, introReplayKey, hasShownIntro, markIntroShown } = useThemeLang();
+  const [phase, setPhase] = useState<'idle' | 'playing' | 'done'>(() =>
+    hasShownIntro ? 'done' : 'idle'
+  );
+  const onRevealedRef = useRef(onRevealed);
+  onRevealedRef.current = onRevealed;
   const labels = UI_LABELS[lang];
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
+    if (prefersReduced || (hasShownIntro && introReplayKey === 0)) {
       setPhase('done');
-      onRevealed?.();
+      markIntroShown();
+      onRevealedRef.current?.();
       return;
     }
 
     setPhase('playing');
     const timer = window.setTimeout(() => {
       setPhase('done');
-      onRevealed?.();
+      markIntroShown();
+      onRevealedRef.current?.();
     }, 2550);
 
     return () => window.clearTimeout(timer);
-  }, [introReplayKey, onRevealed]);
+    // Only run on initial mount or explicit introReplayKey increment
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [introReplayKey]);
 
   const handleSkip = () => {
     setPhase('done');
-    onRevealed?.();
+    markIntroShown();
+    onRevealedRef.current?.();
   };
 
   if (phase === 'done') return null;

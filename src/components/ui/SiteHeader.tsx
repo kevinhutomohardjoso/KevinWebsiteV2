@@ -74,9 +74,10 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
       }`}
     >
       <div className="w-full max-w-[1280px] mx-auto flex items-center justify-between gap-gutter-md">
-        {/* Brand */}
+        {/* Brand (Logo Only) */}
         <button
           type="button"
+          aria-label="Kevin Hutomo Hardjoso"
           onClick={() => {
             if (window.location.pathname === '/') {
               window.location.reload();
@@ -84,19 +85,13 @@ export function SiteHeader({ variant = 'home' }: SiteHeaderProps) {
               window.location.href = '/';
             }
           }}
-          className="flex items-center gap-gutter-sm group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-sm text-left"
+          className="flex items-center group focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-sm"
         >
           <img
             src="/assets/kevin-logo.png"
-            alt="Logo Kevin Hutomo"
+            alt="Logo Kevin Hutomo Hardjoso"
             className="w-8 h-8 object-contain rounded-sm kevin-brand-logo transition-transform duration-200 group-hover:scale-105"
           />
-          <span className="hidden sm:inline font-headline text-label-lg tracking-wider text-primary uppercase">
-            KEVIN HUTOMO HARDJOSO
-          </span>
-          <span className="sm:hidden font-headline text-label-md tracking-wider text-primary uppercase">
-            KEVIN H. HARJOSO
-          </span>
         </button>
 
         {/* Center Glassmorphism Pill Nav */}

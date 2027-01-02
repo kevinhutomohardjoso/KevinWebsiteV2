@@ -243,20 +243,20 @@ html.theme-light .hero-particle {
 
 /* Alternate slide-in accordion items */
 @keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-40px); }
+  from { opacity: 0; transform: translateX(-56px); }
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes slideInRight {
-  from { opacity: 0; transform: translateX(40px); }
+  from { opacity: 0; transform: translateX(56px); }
   to { opacity: 1; transform: translateX(0); }
 }
 .comp-accordion.is-revealed > li:nth-child(odd) {
-  animation: slideInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slideInLeft 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: var(--slide-delay, 0ms);
 }
 .comp-accordion.is-revealed > li:nth-child(even) {
-  animation: slideInRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--slide-delay, 120ms);
+  animation: slideInRight 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--slide-delay, 180ms);
 }
 .glow-word {
   transition: opacity 0.22s ease-out;

@@ -6,7 +6,7 @@ import { AboutClient } from '@/components/sections/AboutClient';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const data = await getPublicPortfolioData();
+  const data = await getPublicPortfolioData({ includeGithub: false });
   const title = 'Tentang — kevinhardjoso portfolio';
   const description =
     data.settings.seo_description?.value_id ||
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function AboutContent() {
-  const data = await getPublicPortfolioData();
+  const data = await getPublicPortfolioData({ includeGithub: false });
   return <AboutClient data={data} />;
 }
 

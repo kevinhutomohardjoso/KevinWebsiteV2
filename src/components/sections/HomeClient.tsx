@@ -173,13 +173,13 @@ function useInertiaWheelScrollX() {
 }
 
 export function HomeClient({ data }: { data: PublicPortfolioData }) {
-  const { lang } = useThemeLang();
+  const { lang, hasShownIntro } = useThemeLang();
   const labels = UI_LABELS[lang];
 
   const [projectFilter, setProjectFilter] = useState<'all' | 'web'>('all');
   const [activeProject, setActiveProject] = useState<ProjectRow | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
-  const [introDone, setIntroDone] = useState(false);
+  const [introDone, setIntroDone] = useState(() => hasShownIntro);
 
   const servicesTrackRef = useInertiaWheelScrollX();
   const projectsTrackRef = useInertiaWheelScrollX();
@@ -294,7 +294,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
 
     // 4. Staggered Scroll Reveal & Competency Accordion Slide
     document.querySelectorAll<HTMLElement>('.comp-accordion > li').forEach((li, idx) => {
-      li.style.setProperty('--slide-delay', `${(idx % 6) * 70}ms`);
+      li.style.setProperty('--slide-delay', `${(idx % 6) * 140}ms`);
     });
     const revealTargets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
     let io: IntersectionObserver | null = null;

@@ -15,7 +15,16 @@ import type {
   ToolRow,
 } from './supabase/types';
 
+let cachedGithubRepos: { items: GithubRepoItem[]; fetchedAt: number } | null = null;
+const GITHUB_CACHE_TTL_MS = 5 * 60 * 1000;
+
 async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
+  if (
+    cachedGithubRepos &&
+    Date.now() - cachedGithubRepos.fetchedAt < GITHUB_CACHE_TTL_MS
+  ) {
+    return cachedGithubRepos.items;
+  }
   try {
     const res = await fetch(
       'https://api.github.com/users/kevinhutomohardjoso/repos?sort=updated&per_page=15',
@@ -25,10 +34,10 @@ async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
           'User-Agent': 'Portfolio-Kevin-V2',
         },
         cache: 'no-store',
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(2500),
       }
     );
-    if (!res.ok) return [];
+    if (!res.ok) return cachedGithubRepos?.items ?? [];
     const json = (await res.json()) as Array<{
       id: number;
       name: string;
@@ -38,8 +47,8 @@ async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
       fork?: boolean;
       private?: boolean;
     }>;
-    if (!Array.isArray(json)) return [];
-    return json
+    if (!Array.isArray(json)) return cachedGithubRepos?.items ?? [];
+    const items = json
       .filter((r) => !r.fork && !r.private)
       .map((r) => ({
         id: `gh-${r.id}`,
@@ -48,8 +57,10 @@ async function fetchPublicGithubRepos(): Promise<GithubRepoItem[]> {
         html_url: r.html_url,
         language: r.language,
       }));
+    cachedGithubRepos = { items, fetchedAt: Date.now() };
+    return items;
   } catch {
-    return [];
+    return cachedGithubRepos?.items ?? [];
   }
 }
 
@@ -63,7 +74,10 @@ function parseCompetencies(raw: string | null | undefined, fallback: CompetencyG
   }
 }
 
-export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
+export async function getPublicPortfolioData(options?: {
+  includeGithub?: boolean;
+}): Promise<PublicPortfolioData> {
+  const includeGithub = options?.includeGithub ?? true;
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return DEFAULT_PORTFOLIO_DATA;
@@ -93,7 +107,7 @@ export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
       supabase.from('contacts').select('*').eq('is_published', true).order('sort_order', { ascending: true }),
       supabase.from('site_settings').select('key, value_id, value_en'),
       supabase.rpc('feedback_summary'),
-      fetchPublicGithubRepos(),
+      includeGithub ? fetchPublicGithubRepos() : Promise.resolve([]),
     ]);
 
     const settingsMap: Record<string, { value_id: string | null; value_en: string | null }> = {
