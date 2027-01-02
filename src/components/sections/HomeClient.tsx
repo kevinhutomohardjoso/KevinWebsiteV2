@@ -742,12 +742,12 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                       <li key={item.num} className="py-3">
                         <details className="group">
                           <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none">
-                            <div className="flex items-center gap-gutter-md">
-                              <span className="font-mono text-mono-sm text-secondary">{item.num}</span>
+                            <div className="flex items-center gap-gutter-md min-w-0">
+                              <span className="font-mono text-mono-sm text-secondary shrink-0">{item.num}</span>
                               <span className="text-body-md text-on-surface">{item.title}</span>
                             </div>
                             <span
-                              className="material-symbols-outlined text-base text-on-surface-variant transition-transform duration-200 group-open:rotate-180"
+                              className="material-symbols-outlined text-base text-on-surface-variant shrink-0 transition-transform duration-200 group-open:rotate-180"
                               aria-hidden="true"
                             >
                               expand_more
@@ -1022,8 +1022,8 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   key={cert.id}
                   className="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md"
                 >
-                  <div className="flex items-start gap-gutter-md">
-                    <span className="material-symbols-outlined text-2xl text-primary mt-0.5" aria-hidden="true">
+                  <div className="flex items-start gap-gutter-md min-w-0">
+                    <span className="material-symbols-outlined text-2xl text-primary mt-0.5 shrink-0" aria-hidden="true">
                       verified
                     </span>
                     <div>
