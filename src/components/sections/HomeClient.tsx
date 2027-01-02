@@ -894,9 +894,9 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                           {lang === 'id' ? 'Perlu Konfirmasi' : 'Pending'}
                         </span>
                       )}
-                      {project.image_url ? (
+                      {project.image_url || (project.preview_images && project.preview_images[0]) ? (
                         <img
-                          src={project.image_url}
+                          src={project.image_url || project.preview_images[0]}
                           alt={pick(project, 'image_alt', lang) || title}
                           className="h-full w-full object-cover"
                         />

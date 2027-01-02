@@ -101,6 +101,7 @@ export async function POST(req: NextRequest) {
   const { supabase } = auth;
 
   try {
+    let savedRow: unknown = null;
     if (action === 'delete') {
       if (!id) {
         return NextResponse.json({ error: 'Missing id' }, { status: 400 });
@@ -112,32 +113,49 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Missing data' }, { status: 400 });
       }
       if (table === 'site_settings') {
-        const { error } = await supabase
+        const { data: upserted, error } = await supabase
           .from('site_settings')
-          .upsert(data, { onConflict: 'key' });
+          .upsert(data, { onConflict: 'key' })
+          .select()
+          .maybeSingle();
         if (error) throw error;
+        savedRow = upserted;
       } else if (id) {
-        const { error } = await supabase.from(table).update(data).eq('id', id);
+        const { data: updated, error } = await supabase
+          .from(table)
+          .update(data)
+          .eq('id', id)
+          .select()
+          .maybeSingle();
         if (error) throw error;
+        savedRow = updated;
       } else {
-        const { error } = await supabase.from(table).insert(data);
+        const { data: inserted, error } = await supabase
+          .from(table)
+          .insert(data)
+          .select()
+          .maybeSingle();
         if (error) throw error;
+        savedRow = inserted;
       }
     } else if (action === 'singleton' && (table === 'hero' || table === 'about')) {
       if (!data) {
         return NextResponse.json({ error: 'Missing data' }, { status: 400 });
       }
-      const { error } = await supabase
+      const { data: upserted, error } = await supabase
         .from(table)
-        .upsert({ id: 1, ...data }, { onConflict: 'id' });
+        .upsert({ id: 1, ...data }, { onConflict: 'id' })
+        .select()
+        .maybeSingle();
       if (error) throw error;
+      savedRow = upserted;
     } else {
       return NextResponse.json({ error: 'Unsupported action' }, { status: 400 });
     }
 
     revalidatePath('/');
     revalidatePath('/about');
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, row: savedRow });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Database operation failed';
     return NextResponse.json({ error: message }, { status: 500 });

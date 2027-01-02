@@ -15,11 +15,36 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
   const labels = UI_LABELS[lang];
   const [iframeKey, setIframeKey] = useState(0);
   const [slideIndex, setSlideIndex] = useState(0);
+  const [fetchedHtmlDoc, setFetchedHtmlDoc] = useState<string | null>(null);
 
   useEffect(() => {
     setIframeKey(0);
     setSlideIndex(0);
+    setFetchedHtmlDoc(null);
   }, [project?.id]);
+
+  const previewFileUrl = project?.preview_file_url || '';
+  const isUploadedHtml = Boolean(
+    previewFileUrl &&
+      (previewFileUrl.toLowerCase().includes('.html') || previewFileUrl.includes('/previews/'))
+  );
+
+  useEffect(() => {
+    if (!project || project.preview_type === 'image' || !isUploadedHtml) {
+      setFetchedHtmlDoc(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(previewFileUrl)
+      .then((r) => (r.ok ? r.text() : null))
+      .then((html) => {
+        if (!cancelled && html) setFetchedHtmlDoc(html);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [project, isUploadedHtml, previewFileUrl, iframeKey]);
 
   useEffect(() => {
     if (!project) return;
@@ -187,13 +212,23 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
             </div>
 
             {previewSrc ? (
-              <iframe
-                key={iframeKey}
-                src={previewSrc}
-                title={title}
-                sandbox="allow-scripts allow-same-origin allow-forms"
-                className="h-full w-full flex-1 bg-white"
-              />
+              isUploadedHtml && fetchedHtmlDoc ? (
+                <iframe
+                  key={iframeKey}
+                  srcDoc={fetchedHtmlDoc}
+                  title={title}
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  className="h-full w-full flex-1 bg-white"
+                />
+              ) : (
+                <iframe
+                  key={iframeKey}
+                  src={previewSrc}
+                  title={title}
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  className="h-full w-full flex-1 bg-white"
+                />
+              )
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
                 <span className="material-symbols-outlined text-4xl text-on-surface-variant" aria-hidden="true">

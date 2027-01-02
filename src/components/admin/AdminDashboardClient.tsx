@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { useThemeLang } from '@/components/effects/ThemeLangContext';
@@ -288,6 +288,59 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
   // Media upload state
   const [uploadAltId, setUploadAltId] = useState('');
   const [uploadAltEn, setUploadAltEn] = useState('');
+  const [translatingKeys, setTranslatingKeys] = useState<Record<string, boolean>>({});
+  const translateTimersRef = useRef<Record<string, number>>({});
+  const lastRowResultRef = useRef<unknown>(null);
+
+  useEffect(() => {
+    setHero(initialData.hero);
+    setAbout(initialData.about);
+    setServices(initialData.services);
+    setProjects(initialData.projects);
+    setExperiences(initialData.experiences);
+    setCertifications(initialData.certifications);
+    setTools(initialData.tools);
+    setContacts(initialData.contacts);
+    setMedia(initialData.media);
+    setFeedbacks(initialData.feedbacks);
+    setSettings(initialData.settings);
+  }, [initialData]);
+
+  const scheduleAutoTranslate = (
+    pairKey: string,
+    text: string,
+    from: 'id' | 'en',
+    to: 'id' | 'en',
+    onTranslated: (translated: string) => void
+  ) => {
+    if (translateTimersRef.current[pairKey]) {
+      window.clearTimeout(translateTimersRef.current[pairKey]);
+    }
+    if (!text.trim()) return;
+    translateTimersRef.current[pairKey] = window.setTimeout(async () => {
+      setTranslatingKeys((prev) => ({ ...prev, [pairKey]: true }));
+      try {
+        const res = await fetch('/api/admin/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, from, to }),
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as { translatedText?: string };
+        if (json.translatedText) {
+          onTranslated(json.translatedText);
+        }
+      } catch {
+        // Ignore silent translate network error
+      } finally {
+        setTranslatingKeys((prev) => {
+          const next = { ...prev };
+          delete next[pairKey];
+          return next;
+        });
+      }
+    }, 650);
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -296,6 +349,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
 
   const apiCall = async (payload: Record<string, unknown>) => {
     setSaving(true);
+    lastRowResultRef.current = null;
     try {
       const res = await fetch('/api/admin/content', {
         method: 'POST',
@@ -307,6 +361,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
         showToast(json.error || 'Gagal menyimpan perubahan.');
         return false;
       }
+      lastRowResultRef.current = json.row ?? null;
       router.refresh();
       return true;
     } catch {
@@ -1042,7 +1097,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   TITLE (ID)
                   <input
                     value={hero.title_id ?? ''}
-                    onChange={(e) => setHero({ ...hero, title_id: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHero((prev) => ({ ...prev, title_id: val }));
+                      scheduleAutoTranslate('hero-title', val, 'id', 'en', (t) =>
+                        setHero((prev) => ({ ...prev, title_en: t }))
+                      );
+                    }}
                     className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                   />
                 </label>
@@ -1050,7 +1111,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   TITLE (EN)
                   <input
                     value={hero.title_en ?? ''}
-                    onChange={(e) => setHero({ ...hero, title_en: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHero((prev) => ({ ...prev, title_en: val }));
+                      scheduleAutoTranslate('hero-title', val, 'en', 'id', (t) =>
+                        setHero((prev) => ({ ...prev, title_id: t }))
+                      );
+                    }}
                     className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                   />
                 </label>
@@ -1059,7 +1126,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <textarea
                     rows={3}
                     value={hero.tagline_id ?? ''}
-                    onChange={(e) => setHero({ ...hero, tagline_id: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHero((prev) => ({ ...prev, tagline_id: val }));
+                      scheduleAutoTranslate('hero-tagline', val, 'id', 'en', (t) =>
+                        setHero((prev) => ({ ...prev, tagline_en: t }))
+                      );
+                    }}
                     className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                   />
                 </label>
@@ -1068,7 +1141,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <textarea
                     rows={3}
                     value={hero.tagline_en ?? ''}
-                    onChange={(e) => setHero({ ...hero, tagline_en: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHero((prev) => ({ ...prev, tagline_en: val }));
+                      scheduleAutoTranslate('hero-tagline', val, 'en', 'id', (t) =>
+                        setHero((prev) => ({ ...prev, tagline_id: t }))
+                      );
+                    }}
                     className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                   />
                 </label>
@@ -1094,7 +1173,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <textarea
                     rows={6}
                     value={about.body_id ?? ''}
-                    onChange={(e) => setAbout({ ...about, body_id: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAbout((prev) => ({ ...prev, body_id: val }));
+                      scheduleAutoTranslate('about-bio', val, 'id', 'en', (t) =>
+                        setAbout((prev) => ({ ...prev, body_en: t }))
+                      );
+                    }}
                     className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                   />
                 </label>
@@ -1103,7 +1188,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   <textarea
                     rows={6}
                     value={about.body_en ?? ''}
-                    onChange={(e) => setAbout({ ...about, body_en: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAbout((prev) => ({ ...prev, body_en: val }));
+                      scheduleAutoTranslate('about-bio', val, 'en', 'id', (t) =>
+                        setAbout((prev) => ({ ...prev, body_id: t }))
+                      );
+                    }}
                     className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                   />
                 </label>
@@ -1650,14 +1741,22 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   type="text"
                   placeholder="Alt Text (ID)"
                   value={uploadAltId}
-                  onChange={(e) => setUploadAltId(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setUploadAltId(val);
+                    scheduleAutoTranslate('media-alt', val, 'id', 'en', (t) => setUploadAltEn(t));
+                  }}
                   className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary"
                 />
                 <input
                   type="text"
                   placeholder="Alt Text (EN)"
                   value={uploadAltEn}
-                  onChange={(e) => setUploadAltEn(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setUploadAltEn(val);
+                    scheduleAutoTranslate('media-alt', val, 'en', 'id', (t) => setUploadAltId(t));
+                  }}
                   className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary"
                 />
                 <label className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-3.5 py-2 hover:border-primary transition-colors">
@@ -1736,12 +1835,19 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 SEO TITLE (ID)
                 <input
                   value={settings.seo_title?.value_id ?? ''}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      seo_title: { ...settings.seo_title, value_id: e.target.value },
-                    })
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSettings((prev) => ({
+                      ...prev,
+                      seo_title: { ...prev.seo_title, value_id: val },
+                    }));
+                    scheduleAutoTranslate('seo-title', val, 'id', 'en', (t) =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        seo_title: { ...prev.seo_title, value_en: t },
+                      }))
+                    );
+                  }}
                   className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                 />
               </label>
@@ -1749,12 +1855,19 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 SEO TITLE (EN)
                 <input
                   value={settings.seo_title?.value_en ?? ''}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      seo_title: { ...settings.seo_title, value_en: e.target.value },
-                    })
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSettings((prev) => ({
+                      ...prev,
+                      seo_title: { ...prev.seo_title, value_en: val },
+                    }));
+                    scheduleAutoTranslate('seo-title', val, 'en', 'id', (t) =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        seo_title: { ...prev.seo_title, value_id: t },
+                      }))
+                    );
+                  }}
                   className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                 />
               </label>
@@ -1847,6 +1960,80 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   </button>
                 );
 
+                const itemRecord = modalState.item;
+                const isProjectModal = modalState.table === 'projects';
+                const hasSlideImages =
+                  isProjectModal &&
+                  Array.isArray(itemRecord.preview_images) &&
+                  itemRecord.preview_images.length > 0;
+                const hasCardImage =
+                  isProjectModal &&
+                  typeof itemRecord.image_url === 'string' &&
+                  itemRecord.image_url.trim().length > 0;
+                const hasImageChoice = hasSlideImages || hasCardImage;
+                const hasHtmlChoice =
+                  isProjectModal &&
+                  ((typeof itemRecord.preview_file_url === 'string' &&
+                    itemRecord.preview_file_url.trim().length > 0) ||
+                    (typeof itemRecord.demo_url === 'string' &&
+                      itemRecord.demo_url.trim().length > 0));
+                const availablePreviewOptions: Array<{ value: 'html' | 'image'; label: string }> = [];
+                if (hasHtmlChoice) {
+                  availablePreviewOptions.push({
+                    value: 'html',
+                    label:
+                      typeof itemRecord.preview_file_url === 'string' && itemRecord.preview_file_url
+                        ? 'Mini Browser (File HTML)'
+                        : 'Mini Browser (Link Website Live)',
+                  });
+                }
+                if (hasImageChoice) {
+                  availablePreviewOptions.push({
+                    value: 'image',
+                    label: hasSlideImages
+                      ? `Slide Gambar (${(itemRecord.preview_images as string[]).length} gambar)`
+                      : 'Slide Gambar (Thumbnail 16:9)',
+                  });
+                }
+
+                const handleModalFieldChange = (key: string, nextVal: unknown, wasArray: boolean) => {
+                  setModalState((prev) =>
+                    prev && prev.item
+                      ? { ...prev, item: { ...prev.item, [key]: nextVal } }
+                      : prev
+                  );
+
+                  const isIdField = key.endsWith('_id');
+                  const isEnField = key.endsWith('_en');
+                  if (!isIdField && !isEnField) return;
+
+                  const pairKey = key.replace(/_(id|en)$/, isIdField ? '_en' : '_id');
+                  if (!(pairKey in itemRecord)) return;
+
+                  const fromLang: 'id' | 'en' = isIdField ? 'id' : 'en';
+                  const toLang: 'id' | 'en' = isIdField ? 'en' : 'id';
+                  const textForTranslate = Array.isArray(nextVal)
+                    ? nextVal.join('\n')
+                    : String(nextVal ?? '');
+
+                  scheduleAutoTranslate(
+                    `modal-${modalState.table}-${key.replace(/_(id|en)$/, '')}`,
+                    textForTranslate,
+                    fromLang,
+                    toLang,
+                    (translated) => {
+                      const finalVal = wasArray
+                        ? translated.split('\n').map((s) => s.trim()).filter(Boolean)
+                        : translated;
+                      setModalState((prev) =>
+                        prev && prev.item
+                          ? { ...prev, item: { ...prev.item, [pairKey]: finalVal } }
+                          : prev
+                      );
+                    }
+                  );
+                };
+
                 return (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
                     {regularEntries.map(([key, val]) => {
@@ -1859,6 +2046,59 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                         key.includes('description') ||
                         key.includes('bullets') ||
                         key.includes('preview_images');
+                      const translatePairId = `modal-${modalState.table}-${key.replace(/_(id|en)$/, '')}`;
+                      const isTranslating = Boolean(translatingKeys[translatePairId]);
+
+                      if (isProjectModal && key === 'preview_type') {
+                        return (
+                          <div key={key} className="flex flex-col gap-1.5">
+                            <div className="flex items-center gap-1.5 min-h-[20px]">
+                              <span className="font-label text-xs font-medium text-secondary">
+                                {meta.label}
+                              </span>
+                              {renderHelpBtn(key, meta.label)}
+                            </div>
+                            {availablePreviewOptions.length > 1 ? (
+                              <select
+                                value={String(val ?? availablePreviewOptions[0].value)}
+                                onChange={(e) =>
+                                  setModalState({
+                                    ...modalState,
+                                    item: {
+                                      ...modalState.item!,
+                                      preview_type: e.target.value,
+                                    },
+                                  })
+                                }
+                                className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
+                              >
+                                {availablePreviewOptions.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <div className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body flex items-center justify-between gap-2">
+                                <span>
+                                  {availablePreviewOptions[0]?.label ??
+                                    (val === 'image' ? 'Slide Gambar (otomatis)' : 'Mini Browser HTML (otomatis)')}
+                                </span>
+                                <span className="font-mono text-[10px] uppercase text-status-open">
+                                  AUTO
+                                </span>
+                              </div>
+                            )}
+                            <span className="font-mono text-[10px] text-status-open leading-tight">
+                              ●{' '}
+                              {availablePreviewOptions.length > 1
+                                ? 'Lebih dari 1 jenis file terpasang — pilih mode di dropdown'
+                                : meta.autoBadge}
+                            </span>
+                          </div>
+                        );
+                      }
+
                       return (
                         <div
                           key={key}
@@ -1869,21 +2109,24 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                               {meta.label}
                             </span>
                             {renderHelpBtn(key, meta.label)}
+                            {isTranslating && (
+                              <span className="font-mono text-[10px] text-status-open">
+                                Menerjemahkan...
+                              </span>
+                            )}
                           </div>
                           {isLong ? (
                             <textarea
                               rows={3}
                               value={displayVal}
                               onChange={(e) =>
-                                setModalState({
-                                  ...modalState,
-                                  item: {
-                                    ...modalState.item!,
-                                    [key]: Array.isArray(val)
-                                      ? e.target.value.split('\n').filter(Boolean)
-                                      : e.target.value,
-                                  },
-                                })
+                                handleModalFieldChange(
+                                  key,
+                                  Array.isArray(val)
+                                    ? e.target.value.split('\n').filter(Boolean)
+                                    : e.target.value,
+                                  Array.isArray(val)
+                                )
                               }
                               className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                             />
@@ -1892,16 +2135,13 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                               type={typeof val === 'number' ? 'number' : 'text'}
                               value={displayVal}
                               onChange={(e) =>
-                                setModalState({
-                                  ...modalState,
-                                  item: {
-                                    ...modalState.item!,
-                                    [key]:
-                                      typeof val === 'number'
-                                        ? Number(e.target.value)
-                                        : e.target.value,
-                                  },
-                                })
+                                handleModalFieldChange(
+                                  key,
+                                  typeof val === 'number'
+                                    ? Number(e.target.value)
+                                    : e.target.value,
+                                  false
+                                )
                               }
                               className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-md text-primary font-body"
                             />
@@ -1950,181 +2190,325 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                 );
               })()}
 
-            {modalState.table === 'projects' && (
+            {modalState.table === 'projects' && (() => {
+              const currentSlideImages = Array.isArray(modalState.item.preview_images)
+                ? (modalState.item.preview_images as string[])
+                : [];
+              const uploadedImagePool = Array.from(
+                new Set([
+                  ...currentSlideImages,
+                  ...media.map((m) => m.url).filter(Boolean),
+                ])
+              );
+              const hasCardThumb =
+                typeof modalState.item.image_url === 'string' &&
+                modalState.item.image_url.trim().length > 0;
+              const hasHtmlFile =
+                typeof modalState.item.preview_file_url === 'string' &&
+                modalState.item.preview_file_url.trim().length > 0;
+
+              return (
               <div className="border-t border-outline-variant pt-4 flex flex-col gap-3">
-                {/* 1. Thumbnail 16:9 Image Upload */}
+                {/* 1. Thumbnail 16:9 Image Upload + Replace/Delete + Pick Existing */}
                 <div className="flex flex-col gap-1.5">
                   <span className="font-mono text-mono-sm text-secondary">
                     Upload Thumbnail Kartu 16:9 (JPG, PNG, WebP)
                   </span>
-                  <label className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-4 py-2.5 hover:border-primary transition-colors">
-                    <span className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant group-hover:text-primary">
-                        <span className="material-symbols-outlined text-base" aria-hidden="true">
-                          image
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-3 py-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {hasCardThumb ? (
+                        <img
+                          src={String(modalState.item.image_url)}
+                          alt="Thumbnail 16:9"
+                          className="h-9 w-16 shrink-0 rounded border border-outline-variant object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant">
+                          <span className="material-symbols-outlined text-base" aria-hidden="true">
+                            image
+                          </span>
                         </span>
-                      </span>
+                      )}
                       <span className="text-xs text-primary truncate">
-                        {typeof modalState.item.image_url === 'string' && modalState.item.image_url
-                          ? modalState.item.image_url
-                          : 'Pilih gambar thumbnail 16:9'}
+                        {hasCardThumb ? String(modalState.item.image_url) : 'Pilih gambar thumbnail 16:9'}
                       </span>
-                    </span>
-                    <span className="shrink-0 rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant group-hover:border-primary">
-                      Upload Foto
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          handleUploadFile(file, 'image', (url) => {
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <label className="cursor-pointer rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant hover:border-primary">
+                        {hasCardThumb ? 'Replace' : 'Upload Foto'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              handleUploadFile(file, 'image', (url) => {
+                                setModalState((prev) =>
+                                  prev && prev.item
+                                    ? { ...prev, item: { ...prev.item, image_url: url } }
+                                    : prev
+                                );
+                              });
+                            }
+                            e.target.value = '';
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                      {hasCardThumb && (
+                        <button
+                          type="button"
+                          onClick={() =>
                             setModalState((prev) =>
                               prev && prev.item
-                                ? { ...prev, item: { ...prev.item, image_url: url } }
+                                ? { ...prev, item: { ...prev.item, image_url: '' } }
                                 : prev
-                            );
-                          });
-                        }
-                      }}
-                      className="sr-only"
-                    />
-                  </label>
+                            )
+                          }
+                          className="rounded-full border border-error/40 bg-error/10 px-2.5 py-1 font-mono text-[10px] uppercase text-error hover:bg-error/20"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {uploadedImagePool.length > 0 && (
+                    <select
+                      value={hasCardThumb ? String(modalState.item.image_url) : ''}
+                      onChange={(e) =>
+                        setModalState((prev) =>
+                          prev && prev.item
+                            ? { ...prev, item: { ...prev.item, image_url: e.target.value } }
+                            : prev
+                        )
+                      }
+                      className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs text-primary font-body"
+                    >
+                      <option value="">-- Atau pilih dari gambar yang sudah di-upload ({uploadedImagePool.length}) --</option>
+                      {uploadedImagePool.map((imgUrl, idx) => (
+                        <option key={`${imgUrl}-${idx}`} value={imgUrl}>
+                          {imgUrl.split('/').pop() || imgUrl}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
-                {/* 2. Multi-Image Slide Preview Upload */}
+                {/* 2. Multi-Image Slide Preview Upload + Replace/Delete */}
                 <div className="flex flex-col gap-1.5">
                   <span className="font-mono text-mono-sm text-secondary">
                     Upload Gambar Slide Preview (bisa pilih banyak gambar)
                   </span>
-                  <label className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-4 py-2.5 hover:border-primary transition-colors">
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-3 py-2">
                     <span className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant group-hover:text-primary">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant">
                         <span className="material-symbols-outlined text-base" aria-hidden="true">
                           collections
                         </span>
                       </span>
                       <span className="text-xs text-primary truncate">
-                        {Array.isArray(modalState.item.preview_images) && modalState.item.preview_images.length > 0
-                          ? `${modalState.item.preview_images.length} gambar slide terpasang`
+                        {currentSlideImages.length > 0
+                          ? `${currentSlideImages.length} gambar slide terpasang`
                           : 'Pilih gambar untuk mode Slide Gambar (JPG, PNG, WebP)'}
                       </span>
                     </span>
-                    <span className="shrink-0 rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant group-hover:border-primary">
-                      Upload Slide
-                    </span>
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={async (e) => {
-                        const files = Array.from(e.target.files ?? []);
-                        for (const file of files) {
-                          await handleUploadFile(file, 'image', (url) => {
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <label className="cursor-pointer rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant hover:border-primary">
+                        {currentSlideImages.length > 0 ? 'Tambah / Replace' : 'Upload Slide'}
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={async (e) => {
+                            const files = Array.from(e.target.files ?? []);
+                            for (const file of files) {
+                              await handleUploadFile(file, 'image', (url) => {
+                                setModalState((prev) => {
+                                  if (!prev || !prev.item) return prev;
+                                  const existing = Array.isArray(prev.item.preview_images)
+                                    ? (prev.item.preview_images as string[])
+                                    : [];
+                                  const hasHtml = Boolean(prev.item.preview_file_url || prev.item.demo_url);
+                                  return {
+                                    ...prev,
+                                    item: {
+                                      ...prev.item,
+                                      preview_type: hasHtml ? prev.item.preview_type : 'image',
+                                      preview_images: [...existing, url],
+                                    },
+                                  };
+                                });
+                              });
+                            }
+                            e.target.value = '';
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                      {currentSlideImages.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
                             setModalState((prev) => {
                               if (!prev || !prev.item) return prev;
-                              const existing = Array.isArray(prev.item.preview_images)
-                                ? (prev.item.preview_images as string[])
-                                : [];
+                              const hasHtml = Boolean(prev.item.preview_file_url || prev.item.demo_url);
                               return {
                                 ...prev,
                                 item: {
                                   ...prev.item,
-                                  preview_type: 'image',
-                                  preview_images: [...existing, url],
+                                  preview_images: [],
+                                  preview_type: hasHtml ? 'html' : prev.item.preview_type,
                                 },
                               };
-                            });
-                          });
-                        }
-                      }}
-                      className="sr-only"
-                    />
-                  </label>
-                  {Array.isArray(modalState.item.preview_images) &&
-                    modalState.item.preview_images.length > 0 && (
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {(modalState.item.preview_images as string[]).map((imgUrl, idx) => (
-                          <div
-                            key={`${imgUrl}-${idx}`}
-                            className="relative h-14 w-24 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest"
+                            })
+                          }
+                          className="rounded-full border border-error/40 bg-error/10 px-2.5 py-1 font-mono text-[10px] uppercase text-error hover:bg-error/20"
+                        >
+                          Hapus Semua
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {currentSlideImages.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {currentSlideImages.map((imgUrl, idx) => (
+                        <div
+                          key={`${imgUrl}-${idx}`}
+                          className="relative h-16 w-28 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest"
+                        >
+                          <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                          <label
+                            title="Ganti slide ini"
+                            className="absolute bottom-0.5 left-0.5 cursor-pointer rounded bg-background/85 px-1.5 py-0.5 font-mono text-[9px] uppercase text-primary hover:bg-background"
                           >
-                            <img src={imgUrl} alt="" className="h-full w-full object-cover" />
-                            <button
-                              type="button"
-                              aria-label="Hapus slide"
-                              onClick={() =>
-                                setModalState((prev) => {
-                                  if (!prev || !prev.item) return prev;
-                                  const nextImgs = (prev.item.preview_images as string[]).filter(
-                                    (_, i) => i !== idx
-                                  );
-                                  return {
-                                    ...prev,
-                                    item: { ...prev.item, preview_images: nextImgs },
-                                  };
-                                })
-                              }
-                              className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-background/85 text-error hover:bg-background"
-                            >
-                              <span className="material-symbols-outlined text-[13px]">close</span>
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                            Replace
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  handleUploadFile(file, 'image', (url) => {
+                                    setModalState((prev) => {
+                                      if (!prev || !prev.item) return prev;
+                                      const nextImgs = [...(prev.item.preview_images as string[])];
+                                      nextImgs[idx] = url;
+                                      return {
+                                        ...prev,
+                                        item: { ...prev.item, preview_images: nextImgs },
+                                      };
+                                    });
+                                  });
+                                }
+                                e.target.value = '';
+                              }}
+                              className="sr-only"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            aria-label="Hapus slide"
+                            onClick={() =>
+                              setModalState((prev) => {
+                                if (!prev || !prev.item) return prev;
+                                const nextImgs = (prev.item.preview_images as string[]).filter(
+                                  (_, i) => i !== idx
+                                );
+                                return {
+                                  ...prev,
+                                  item: { ...prev.item, preview_images: nextImgs },
+                                };
+                              })
+                            }
+                            className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-background/85 text-error hover:bg-background"
+                          >
+                            <span className="material-symbols-outlined text-[13px]">close</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {/* 3. Optional HTML Preview Upload */}
+                {/* 3. Optional HTML Preview Upload + Replace/Delete */}
                 <div className="flex flex-col gap-1.5">
                   <span className="font-mono text-mono-sm text-secondary">
                     Upload File Preview (.html) untuk Mini Browser (Opsional)
                   </span>
-                  <label className="group flex cursor-pointer items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-4 py-2.5 hover:border-primary transition-colors">
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-3 py-2">
                     <span className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant group-hover:text-primary">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant">
                         <span className="material-symbols-outlined text-base" aria-hidden="true">
                           html
                         </span>
                       </span>
                       <span className="text-xs text-primary truncate">
-                        {typeof modalState.item.preview_file_url === 'string' && modalState.item.preview_file_url
-                          ? modalState.item.preview_file_url
+                        {hasHtmlFile
+                          ? String(modalState.item.preview_file_url)
                           : 'Pilih file pratinjau .html (maks. 5MB)'}
                       </span>
                     </span>
-                    <span className="shrink-0 rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant group-hover:border-primary">
-                      Upload HTML
-                    </span>
-                    <input
-                      type="file"
-                      accept=".html,text/html"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          handleUploadFile(file, 'html', (url) => {
-                            setModalState((prev) =>
-                              prev && prev.item
-                                ? {
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <label className="cursor-pointer rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant hover:border-primary">
+                        {hasHtmlFile ? 'Replace' : 'Upload HTML'}
+                        <input
+                          type="file"
+                          accept=".html,text/html"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              handleUploadFile(file, 'html', (url) => {
+                                setModalState((prev) => {
+                                  if (!prev || !prev.item) return prev;
+                                  const hasImg =
+                                    Array.isArray(prev.item.preview_images) &&
+                                    prev.item.preview_images.length > 0;
+                                  return {
                                     ...prev,
                                     item: {
                                       ...prev.item,
-                                      preview_type: 'html',
+                                      preview_type: hasImg ? prev.item.preview_type : 'html',
                                       preview_file_url: url,
                                     },
-                                  }
-                                : prev
-                            );
-                          });
-                        }
-                      }}
-                      className="sr-only"
-                    />
-                  </label>
+                                  };
+                                });
+                              });
+                            }
+                            e.target.value = '';
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                      {hasHtmlFile && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModalState((prev) => {
+                              if (!prev || !prev.item) return prev;
+                              const hasImg =
+                                Array.isArray(prev.item.preview_images) &&
+                                prev.item.preview_images.length > 0;
+                              return {
+                                ...prev,
+                                item: {
+                                  ...prev.item,
+                                  preview_file_url: '',
+                                  preview_type: hasImg ? 'image' : prev.item.preview_type,
+                                },
+                              };
+                            })
+                          }
+                          className="rounded-full border border-error/40 bg-error/10 px-2.5 py-1 font-mono text-[10px] uppercase text-error hover:bg-error/20"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             <div className="flex justify-end gap-3 pt-3 border-t border-outline-variant">
               <button
@@ -2144,13 +2528,35 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                   const { id, created_at, updated_at, ...cleanData } = modalState.item!;
                   void created_at;
                   void updated_at;
+                  const targetTable = modalState.table;
                   const ok = await apiCall({
-                    table: modalState.table,
+                    table: targetTable,
                     action: 'upsert',
                     id: typeof id === 'string' ? id : undefined,
                     data: cleanData,
                   });
                   if (ok) {
+                    const saved = (lastRowResultRef.current as Record<string, unknown> | null) ?? {
+                      ...cleanData,
+                      ...(typeof id === 'string' ? { id } : {}),
+                    };
+                    const applyRowUpdate = <T extends { id: string }>(list: T[]): T[] => {
+                      const savedId = String((saved as { id?: string }).id ?? id ?? '');
+                      const exists = list.some((row) => row.id === savedId);
+                      if (exists) {
+                        return list.map((row) =>
+                          row.id === savedId ? ({ ...row, ...saved } as T) : row
+                        );
+                      }
+                      return [...list, saved as T];
+                    };
+                    if (targetTable === 'services') setServices((prev) => applyRowUpdate(prev));
+                    if (targetTable === 'projects') setProjects((prev) => applyRowUpdate(prev));
+                    if (targetTable === 'experiences') setExperiences((prev) => applyRowUpdate(prev));
+                    if (targetTable === 'certifications') setCertifications((prev) => applyRowUpdate(prev));
+                    if (targetTable === 'tools') setTools((prev) => applyRowUpdate(prev));
+                    if (targetTable === 'contacts') setContacts((prev) => applyRowUpdate(prev));
+
                     setModalState(null);
                     setActiveHelpKey(null);
                     showToast('Data disimpan.');
