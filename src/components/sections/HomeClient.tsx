@@ -85,12 +85,13 @@ function ProjectLiveThumbnail({
     <div className="pointer-events-none absolute inset-0 overflow-hidden bg-surface-container-lowest">
       {isHtmlFile && htmlDoc ? (
         <iframe
-          srcDoc={htmlDoc}
+          srcDoc={`<style>*{scrollbar-width:none !important;-ms-overflow-style:none !important}*::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}html,body{overflow:hidden !important}</style>${htmlDoc}`}
           title={title}
           tabIndex={-1}
+          scrolling="no"
           sandbox="allow-scripts allow-same-origin"
-          style={offsetStyle}
-          className="pointer-events-none absolute left-0 h-[1000%] w-[400%] origin-top-left scale-[0.25] border-0 bg-white"
+          style={{ ...offsetStyle, overflow: 'hidden', colorScheme: 'dark' }}
+          className="pointer-events-none absolute left-0 h-[1000%] w-[400%] origin-top-left scale-[0.25] border-0 bg-surface-container-lowest overflow-hidden"
         />
       ) : (
         <iframe
@@ -98,9 +99,10 @@ function ProjectLiveThumbnail({
           title={title}
           tabIndex={-1}
           loading="lazy"
+          scrolling="no"
           sandbox="allow-scripts allow-same-origin"
-          style={offsetStyle}
-          className="pointer-events-none absolute left-0 h-[1000%] w-[400%] origin-top-left scale-[0.25] border-0 bg-white"
+          style={{ ...offsetStyle, overflow: 'hidden', colorScheme: 'dark' }}
+          className="pointer-events-none absolute left-0 h-[1000%] w-[400%] origin-top-left scale-[0.25] border-0 bg-surface-container-lowest overflow-hidden"
         />
       )}
     </div>
@@ -930,8 +932,8 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pt-2 pb-4 md:pb-3 px-1 -mx-1 items-stretch select-none"
             >
               {filteredProjects.map((project, idx) => {
-                const title = formatCleanTitle(pick(project, 'title', lang));
-                const icon = PROJECT_ICONS[title] || 'web';
+                const title = pick(project, 'title', lang);
+                const icon = PROJECT_ICONS[formatCleanTitle(title)] || 'web';
                 return (
                   <article
                     key={project.id}
@@ -989,7 +991,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                       )}
                     </div>
                     <header>
-                      <h3 className="font-headline text-headline-sm text-primary uppercase">
+                      <h3 className="font-headline text-headline-sm text-primary">
                         {title}
                       </h3>
                     </header>

@@ -82,6 +82,7 @@ export default async function AdminDashboardPage() {
     topPagesRes,
     sourcesRes,
     clicksRes,
+    clickEventsRes,
   ] = await Promise.all([
     supabase.from('hero').select('*').eq('id', 1).maybeSingle(),
     supabase.from('about').select('*').eq('id', 1).maybeSingle(),
@@ -95,10 +96,15 @@ export default async function AdminDashboardPage() {
     supabase.from('feedbacks').select('*').order('created_at', { ascending: false }),
     supabase.rpc('feedback_summary'),
     supabase.from('site_settings').select('*'),
-    supabase.rpc('traffic_daily', { days: 30 }),
+    supabase.rpc('traffic_daily', { days: 365 }),
     supabase.rpc('traffic_top_pages', { days: 30, lim: 10 }),
     supabase.rpc('traffic_sources', { days: 30 }),
     supabase.rpc('traffic_clicks', { days: 30 }),
+    supabase
+      .from('click_events')
+      .select('created_at')
+      .order('created_at', { ascending: false })
+      .limit(1000),
   ]);
 
   const settingsMap: Record<string, { value_id: string | null; value_en: string | null }> = {
@@ -137,6 +143,9 @@ export default async function AdminDashboardPage() {
       topPages: Array.isArray(topPagesRes.data) ? topPagesRes.data : [],
       sources: Array.isArray(sourcesRes.data) ? sourcesRes.data : [],
       clicks: Array.isArray(clicksRes.data) ? clicksRes.data : [],
+      clickDates: Array.isArray(clickEventsRes.data)
+        ? clickEventsRes.data.map((r: { created_at: string }) => r.created_at)
+        : [],
     },
   };
 
