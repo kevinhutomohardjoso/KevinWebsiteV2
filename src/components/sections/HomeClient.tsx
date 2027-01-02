@@ -218,7 +218,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
           );
         }
       )
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -716,7 +716,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               ref={servicesTrackRef}
               data-wheel-scroll-x
               data-stack-group
-              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pb-4 md:pb-3 items-stretch select-none"
+              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pt-2 pb-4 md:pb-3 px-1 -mx-1 items-stretch select-none"
             >
               {data.services.map((service, idx) => {
                 const icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
@@ -831,11 +831,10 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   role="tab"
                   aria-selected={projectFilter === 'all'}
                   onClick={() => setProjectFilter('all')}
-                  className={`px-gutter-md py-2 rounded-full font-label text-label-md transition-colors ${
-                    projectFilter === 'all'
+                  className={`px-gutter-md py-2 rounded-full font-label text-label-md transition-colors ${projectFilter === 'all'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-primary'
-                  }`}
+                    }`}
                 >
                   {labels.projectsAll}
                 </button>
@@ -844,11 +843,10 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   role="tab"
                   aria-selected={projectFilter === 'web'}
                   onClick={() => setProjectFilter('web')}
-                  className={`px-gutter-md py-2 rounded-full font-label text-label-md transition-colors ${
-                    projectFilter === 'web'
+                  className={`px-gutter-md py-2 rounded-full font-label text-label-md transition-colors ${projectFilter === 'web'
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-primary'
-                  }`}
+                    }`}
                 >
                   {labels.projectsWeb}
                 </button>
@@ -860,7 +858,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
               ref={projectsTrackRef}
               data-wheel-scroll-x
               data-stack-group
-              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pb-4 md:pb-3 items-stretch select-none"
+              className="flex flex-col md:flex-row md:overflow-x-auto thin-scroll gap-gutter-md pt-2 pb-4 md:pb-3 px-1 -mx-1 items-stretch select-none"
             >
               {filteredProjects.map((project, idx) => {
                 const title = formatCleanTitle(pick(project, 'title', lang));
@@ -997,10 +995,10 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                   idx === 0
                     ? 'md:top-24 z-10'
                     : idx === 1
-                    ? 'md:top-28 z-20'
-                    : idx === 2
-                    ? 'md:top-32 z-30'
-                    : 'md:top-36 z-40';
+                      ? 'md:top-28 z-20'
+                      : idx === 2
+                        ? 'md:top-32 z-30'
+                        : 'md:top-36 z-40';
                 return (
                   <article
                     key={exp.id}

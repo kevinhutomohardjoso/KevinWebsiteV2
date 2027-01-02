@@ -2194,18 +2194,16 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
               const currentSlideImages = Array.isArray(modalState.item.preview_images)
                 ? (modalState.item.preview_images as string[])
                 : [];
-              const uploadedImagePool = Array.from(
-                new Set([
-                  ...currentSlideImages,
-                  ...media.map((m) => m.url).filter(Boolean),
-                ])
-              );
+              const uploadedImagePool = Array.from(new Set(currentSlideImages));
               const hasCardThumb =
                 typeof modalState.item.image_url === 'string' &&
                 modalState.item.image_url.trim().length > 0;
               const hasHtmlFile =
                 typeof modalState.item.preview_file_url === 'string' &&
                 modalState.item.preview_file_url.trim().length > 0;
+              const liveDemoUrl =
+                typeof modalState.item.demo_url === 'string' ? modalState.item.demo_url : '';
+              const hasLiveDemoUrl = liveDemoUrl.trim().length > 0;
 
               return (
               <div className="border-t border-outline-variant pt-4 flex flex-col gap-3">
@@ -2284,7 +2282,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                       }
                       className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs text-primary font-body"
                     >
-                      <option value="">-- Atau pilih dari gambar yang sudah di-upload ({uploadedImagePool.length}) --</option>
+                      <option value="">-- Atau pilih dari gambar yang di-upload di proyek ini ({uploadedImagePool.length}) --</option>
                       {uploadedImagePool.map((imgUrl, idx) => (
                         <option key={`${imgUrl}-${idx}`} value={imgUrl}>
                           {imgUrl.split('/').pop() || imgUrl}
@@ -2488,12 +2486,15 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                               const hasImg =
                                 Array.isArray(prev.item.preview_images) &&
                                 prev.item.preview_images.length > 0;
+                              const hasUrl =
+                                typeof prev.item.demo_url === 'string' &&
+                                prev.item.demo_url.trim().length > 0;
                               return {
                                 ...prev,
                                 item: {
                                   ...prev.item,
                                   preview_file_url: '',
-                                  preview_type: hasImg ? 'image' : prev.item.preview_type,
+                                  preview_type: hasUrl ? 'html' : hasImg ? 'image' : prev.item.preview_type,
                                 },
                               };
                             })
@@ -2502,6 +2503,125 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminDatase
                         >
                           Hapus
                         </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Live Running Website URL (Copy-Paste) */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-mono-sm text-secondary">
+                      Link Website Live (Copy-Paste URL Website yang Sudah Running)
+                    </span>
+                    <span className="font-mono text-[10px] text-status-open">
+                      ● Alternatif Slide / HTML
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-md border border-dashed border-outline-variant bg-surface-container-low px-3 py-2">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant">
+                      <span className="material-symbols-outlined text-base" aria-hidden="true">
+                        language
+                      </span>
+                    </span>
+                    <input
+                      type="url"
+                      placeholder="https://nama-website-anda.vercel.app"
+                      value={liveDemoUrl}
+                      onChange={(e) => {
+                        const nextUrl = e.target.value;
+                        setModalState((prev) => {
+                          if (!prev || !prev.item) return prev;
+                          const hasImg =
+                            Array.isArray(prev.item.preview_images) &&
+                            prev.item.preview_images.length > 0;
+                          const hasFile =
+                            typeof prev.item.preview_file_url === 'string' &&
+                            prev.item.preview_file_url.trim().length > 0;
+                          return {
+                            ...prev,
+                            item: {
+                              ...prev.item,
+                              demo_url: nextUrl,
+                              preview_type:
+                                nextUrl.trim() && !hasImg && !hasFile
+                                  ? 'html'
+                                  : !nextUrl.trim() && !hasFile && hasImg
+                                  ? 'image'
+                                  : prev.item.preview_type,
+                            },
+                          };
+                        });
+                      }}
+                      className="min-w-0 flex-1 bg-transparent text-xs text-primary placeholder:text-on-surface-variant focus:outline-none"
+                    />
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const clip = (await navigator.clipboard.readText()).trim();
+                            if (!clip) return;
+                            const normalized = /^https?:\/\//i.test(clip) ? clip : `https://${clip}`;
+                            setModalState((prev) => {
+                              if (!prev || !prev.item) return prev;
+                              const hasImg =
+                                Array.isArray(prev.item.preview_images) &&
+                                prev.item.preview_images.length > 0;
+                              return {
+                                ...prev,
+                                item: {
+                                  ...prev.item,
+                                  demo_url: normalized,
+                                  preview_type: hasImg ? prev.item.preview_type : 'html',
+                                },
+                              };
+                            });
+                            showToast('URL website ditempel.');
+                          } catch {
+                            showToast('Izinkan akses clipboard atau tempel manual (Ctrl+V).');
+                          }
+                        }}
+                        className="rounded-full bg-surface-container px-3 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant hover:border-primary"
+                      >
+                        Tempel
+                      </button>
+                      {hasLiveDemoUrl && (
+                        <>
+                          <a
+                            href={liveDemoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-full bg-surface-container px-2.5 py-1 font-mono text-[10px] uppercase text-primary border border-outline-variant hover:border-primary"
+                          >
+                            Buka
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setModalState((prev) => {
+                                if (!prev || !prev.item) return prev;
+                                const hasImg =
+                                  Array.isArray(prev.item.preview_images) &&
+                                  prev.item.preview_images.length > 0;
+                                const hasFile =
+                                  typeof prev.item.preview_file_url === 'string' &&
+                                  prev.item.preview_file_url.trim().length > 0;
+                                return {
+                                  ...prev,
+                                  item: {
+                                    ...prev.item,
+                                    demo_url: '',
+                                    preview_type: !hasFile && hasImg ? 'image' : prev.item.preview_type,
+                                  },
+                                };
+                              })
+                            }
+                            className="rounded-full border border-error/40 bg-error/10 px-2.5 py-1 font-mono text-[10px] uppercase text-error hover:bg-error/20"
+                          >
+                            Hapus
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
