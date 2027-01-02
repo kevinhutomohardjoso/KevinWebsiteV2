@@ -15,18 +15,20 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
   const labels = UI_LABELS[lang];
   const [iframeKey, setIframeKey] = useState(0);
   const [slideIndex, setSlideIndex] = useState(0);
+  const [slideDir, setSlideDir] = useState<'next' | 'prev'>('next');
   const [fetchedHtmlDoc, setFetchedHtmlDoc] = useState<string | null>(null);
 
   useEffect(() => {
     setIframeKey(0);
     setSlideIndex(0);
+    setSlideDir('next');
     setFetchedHtmlDoc(null);
   }, [project?.id]);
 
   const previewFileUrl = project?.preview_file_url || '';
   const isUploadedHtml = Boolean(
     previewFileUrl &&
-      (previewFileUrl.toLowerCase().includes('.html') || previewFileUrl.includes('/previews/'))
+    (previewFileUrl.toLowerCase().includes('.html') || previewFileUrl.includes('/previews/'))
   );
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
       .then((html) => {
         if (!cancelled && html) setFetchedHtmlDoc(html);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -64,8 +66,8 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
     project.preview_images && project.preview_images.length > 0
       ? project.preview_images
       : project.image_url
-      ? [project.image_url]
-      : [];
+        ? [project.image_url]
+        : [];
   const isImageMode = project.preview_type === 'image' && images.length > 0;
 
   return (
@@ -121,21 +123,27 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
 
         {/* Viewer Body */}
         {isImageMode ? (
-          <div className="relative flex flex-1 flex-col items-center justify-center bg-surface-container-lowest p-4 overflow-hidden">
-            <img
-              src={images[slideIndex]}
-              alt={`${title} (${slideIndex + 1}/${images.length})`}
-              className="max-h-full max-w-full rounded-md object-contain border border-outline-variant"
-            />
+          <div className="relative flex flex-1 min-h-0 flex-col bg-surface-container-lowest p-4 overflow-hidden">
+            <div className="relative flex flex-1 min-h-0 w-full items-center justify-center overflow-hidden">
+              <img
+                key={`${slideIndex}-${images[slideIndex]}`}
+                src={images[slideIndex]}
+                alt={`${title} (${slideIndex + 1}/${images.length})`}
+                className={`max-h-full max-w-full rounded-md object-contain border border-outline-variant ${
+                  slideDir === 'next' ? 'slide-transition-next' : 'slide-transition-prev'
+                }`}
+              />
+            </div>
             {images.length > 1 && (
-              <div className="mt-4 flex items-center gap-4">
+              <div className="shrink-0 pt-3 flex items-center justify-center gap-4">
                 <button
                   type="button"
-                  onClick={() =>
-                    setSlideIndex((i) => (i - 1 + images.length) % images.length)
-                  }
+                  onClick={() => {
+                    setSlideDir('prev');
+                    setSlideIndex((i) => (i - 1 + images.length) % images.length);
+                  }}
                   aria-label={labels.viewerPrev}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-primary hover:border-primary"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-primary hover:border-primary transition-colors active:scale-95"
                 >
                   <span className="material-symbols-outlined text-base" aria-hidden="true">
                     chevron_left
@@ -146,10 +154,13 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => setSlideIndex(idx)}
+                      onClick={() => {
+                        setSlideDir(idx >= slideIndex ? 'next' : 'prev');
+                        setSlideIndex(idx);
+                      }}
                       aria-label={`Slide ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all ${
-                        idx === slideIndex ? 'w-6 bg-primary' : 'w-2 bg-outline'
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        idx === slideIndex ? 'w-6 bg-primary' : 'w-2 bg-outline hover:bg-on-surface-variant'
                       }`}
                     />
                   ))}
@@ -159,9 +170,12 @@ export function ProjectViewerModal({ project, onClose }: ProjectViewerModalProps
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSlideIndex((i) => (i + 1) % images.length)}
+                  onClick={() => {
+                    setSlideDir('next');
+                    setSlideIndex((i) => (i + 1) % images.length);
+                  }}
                   aria-label={labels.viewerNext}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-primary hover:border-primary"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-primary hover:border-primary transition-colors active:scale-95"
                 >
                   <span className="material-symbols-outlined text-base" aria-hidden="true">
                     chevron_right

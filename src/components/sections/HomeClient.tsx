@@ -868,7 +868,6 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                 return (
                   <article
                     key={project.id}
-                    data-tilt-card
                     data-stack-card
                     style={{ '--stack-top': `${74 + idx * 10}px`, zIndex: idx + 1 } as React.CSSProperties}
                     role="button"
@@ -883,7 +882,7 @@ export function HomeClient({ data }: { data: PublicPortfolioData }) {
                         setActiveProject(project);
                       }
                     }}
-                    className="sticky md:static shadow-lg md:shadow-none cursor-pointer w-full md:shrink-0 md:w-[255px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:border-primary transition-colors will-change-transform"
+                    className="sticky md:static shadow-lg md:shadow-none cursor-pointer w-full md:shrink-0 md:w-[255px] lg:w-[calc((100%-3*16px)/4)] rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm hover:border-primary md:hover:-translate-y-1 transition-all duration-200"
                   >
                     <div className="aspect-video w-full rounded-md bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center text-on-surface-variant relative">
                       <span className="absolute top-2 left-2 font-mono text-mono-sm text-on-surface-variant border border-outline-variant bg-surface-container-low/90 px-2 py-0.5 rounded-sm uppercase">

@@ -1,24 +1,75 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 
+async function translateViaGoogle(
+  text: string,
+  from: 'id' | 'en',
+  to: 'id' | 'en'
+): Promise<string | null> {
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
+    const res = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'Mozilla/5.0',
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as Array<Array<[string, ...unknown[]]>>;
+    if (!Array.isArray(json) || !Array.isArray(json[0])) return null;
+    const joined = json[0]
+      .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+      .join('');
+    return joined.trim() ? joined : null;
+  } catch {
+    return null;
+  }
+}
+
+async function translateViaMyMemory(
+  text: string,
+  from: 'id' | 'en',
+  to: 'id' | 'en'
+): Promise<string | null> {
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      responseData?: { translatedText?: string };
+      responseStatus?: number;
+    };
+    const translated = json?.responseData?.translatedText;
+    if (
+      json.responseStatus === 200 &&
+      typeof translated === 'string' &&
+      translated.trim().length > 0 &&
+      !translated.toUpperCase().includes('MYMEMORY WARNING')
+    ) {
+      return translated;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function translateLine(text: string, from: 'id' | 'en', to: 'id' | 'en'): Promise<string> {
   const trimmed = text.trim();
   if (!trimmed) return text;
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=${from}|${to}`;
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!res.ok) return text;
-  const json = (await res.json()) as {
-    responseData?: { translatedText?: string };
-    responseStatus?: number;
-  };
-  const translated = json?.responseData?.translatedText;
-  if (typeof translated === 'string' && translated.trim().length > 0) {
-    return translated;
+  const gResult = await translateViaGoogle(trimmed, from, to);
+  if (gResult && gResult.toLowerCase() !== trimmed.toLowerCase()) {
+    return gResult;
   }
-  return text;
+  const mResult = await translateViaMyMemory(trimmed, from, to);
+  if (mResult && mResult.toLowerCase() !== trimmed.toLowerCase()) {
+    return mResult;
+  }
+  return gResult ?? mResult ?? text;
 }
 
 export async function POST(req: NextRequest) {
@@ -43,7 +94,6 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    // Preserve multi-line structure (e.g. About bio paragraphs or Experience bullets)
     if (text.includes('\n')) {
       const lines = text.split('\n');
       const translatedLines = await Promise.all(
